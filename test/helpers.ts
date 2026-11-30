@@ -20,6 +20,7 @@ export interface CallOpts {
   contentType?: string | null;
   ip?: string;
   base?: string;
+  headers?: Record<string, string>;
 }
 
 export function call(path: string, o: CallOpts = {}): Promise<Response> {
@@ -30,6 +31,7 @@ export function call(path: string, o: CallOpts = {}): Promise<Response> {
     if (o.contentType !== null) h.set('Content-Type', o.contentType ?? 'application/json');
   }
   if (o.cookie) h.set('Cookie', o.cookie);
+  for (const [k, v] of Object.entries(o.headers ?? {})) h.set(k, v);
   return Promise.resolve(app.request((o.base ?? ORIGIN) + path, {
     method, headers: h, body: o.body !== undefined ? JSON.stringify(o.body) : method === 'GET' ? undefined : '{}',
   }, { ...env, ...o.env }));
@@ -69,4 +71,29 @@ export async function login(email: string, lozinka = 'lozinka-za-test'): Promise
 
 export async function json<T = Record<string, unknown>>(res: Response): Promise<T> {
   return (await res.json()) as T;
+}
+
+/** Poziv kao zadati nalog (dev prijava na localhost-u, bez PBKDF2, da testovi budu brzi). */
+export function asUser(email: string, extra: Partial<Env> = {}, actAs?: number): CallOpts {
+  return {
+    base: 'http://localhost:8788',
+    env: { ENVIRONMENT: 'development', DEV_AUTH_EMAIL: email, ...extra },
+    headers: actAs ? { 'X-Act-As': String(actAs) } : {},
+  };
+}
+
+export const municipalityId = async (name: string) =>
+  (await testEnv.DB.prepare('SELECT id FROM municipalities WHERE name = ?').bind(name).first<{ id: number }>())!.id;
+
+/** Ispravan JMBG za datum rodjenja (kontrolna cifra po mod 11). */
+export function makeJmbg(dd: number, mm: number, yyyy: number, rr = 71, bbb = 123): string {
+  const p = (n: number, l: number) => String(n).padStart(l, '0');
+  const s12 = p(dd, 2) + p(mm, 2) + p(yyyy % 1000, 3) + p(rr, 2) + p(bbb, 3);
+  const d = s12.split('').map(Number);
+  const w = [7, 6, 5, 4, 3, 2];
+  let sum = 0;
+  for (let i = 0; i < 6; i++) sum += w[i] * (d[i] + d[i + 6]);
+  let m = 11 - (sum % 11);
+  if (m > 9) m = 0;
+  return s12 + m;
 }

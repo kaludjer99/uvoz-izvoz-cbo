@@ -41,3 +41,26 @@ export function phoneOk(raw) {
 export function emailOk(raw) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(raw || ''));
 }
+
+/** Broj ponavljanja svakog JMBG-a medju mestima koja nisu otkazana (za oznaku "Duplikat JMBG"). */
+export function jmbgCounts(rows) {
+  /** @type {Record<string, number>} */
+  const cnt = {};
+  rows.forEach(r => { if (r.status !== 'Otkazan' && r.jmbg) cnt[r.jmbg] = (cnt[r.jmbg] || 0) + 1; });
+  return cnt;
+}
+
+/**
+ * Oznake problema za popunjeno mesto, kao setRows u Index.html: [[tekst, 'bad'|'warn'], ...].
+ * Kompletan unos = popunjeno mesto bez ijednog problema.
+ */
+export function problemsFor(r, counts) {
+  const p = [];
+  if (r.status !== 'Popunjen') return p;
+  if (!r.jmbg) p.push(['Nema JMBG', 'warn']);
+  else if (!checkJmbg(r.jmbg).ok) p.push(['Neispravan JMBG', 'bad']);
+  if (r.jmbg && counts && counts[r.jmbg] > 1) p.push(['Duplikat JMBG', 'bad']);
+  if (!r.telefon) p.push(['Nema telefon', 'warn']);
+  else if (!phoneOk(r.telefon)) p.push(['Proveri telefon', 'warn']);
+  return p;
+}

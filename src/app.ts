@@ -9,6 +9,7 @@ import { auth } from './routes/auth';
 import { me } from './routes/me';
 import { access, opstineList } from './routes/access';
 import { accessAdmin } from './routes/admin-users';
+import { requests, slots, state } from './routes/requests';
 
 const app = new Router<AppEnv>().basePath('/api');
 
@@ -26,6 +27,9 @@ app.route('/auth', auth);
 app.route('/me', me);
 app.route('/access', access);
 app.route('/access-admin', accessAdmin);
+app.route('/state', state);
+app.route('/requests', requests);
+app.route('/slots', slots);
 
 // Spisak opstina za formu zahteva za pristup (javno: nije licni podatak).
 app.get('/opstine', async c => c.json({ regioni: await opstineList(c.env.DB) }));
