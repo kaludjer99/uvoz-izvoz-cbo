@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "izvoz-cbo", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 8788 }
+    { "name": "uvoz-izvoz-cbo", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 8788 }
   ]
 }

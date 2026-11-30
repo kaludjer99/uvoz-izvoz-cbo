@@ -1,4 +1,4 @@
-# Uvoz kontrolora
+# Uvoz/izvoz kontrolora
 
 Web aplikacija za razmenu kontrolora (ČBO, Uzorak) između opština. Zamenjuje Google Apps Script aplikaciju iz `reference/apps-script/`.
 

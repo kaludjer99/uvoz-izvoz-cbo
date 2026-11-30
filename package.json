@@ -1,11 +1,12 @@
 {
-  "name": "izvoz-cbo",
+  "name": "uvoz-izvoz-cbo",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "wrangler pages dev --port 8788",
-    "db:local": "wrangler d1 migrations apply izvoz-cbo --local",
-    "db:remote": "wrangler d1 migrations apply izvoz-cbo --remote",
+    "db:local": "wrangler d1 migrations apply uvoz-izvoz-cbo --local",
+    "db:remote": "wrangler d1 migrations apply uvoz-izvoz-cbo --remote --env production",
+    "db:preview": "wrangler d1 migrations apply uvoz-izvoz-cbo-preview --remote --env preview",
     "pozivnica": "node scripts/pozivnica.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/check-text.mjs && vitest run",

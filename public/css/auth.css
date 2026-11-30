@@ -36,3 +36,11 @@ body.auth {
 .pw.show .eye .o { display: none; }
 .pw.show .eye .c { display: inline; }
 @media (max-width: 480px) { .auth-wrap { padding-top: 28px; } .auth-card { padding: 22px; } }
+.auth-sep { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 12px; }
+.auth-sep::before, .auth-sep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.req { color: var(--red); }
+textarea { resize: vertical; min-height: 60px; }
+.picker-search { position: relative; }
+.picker-search .ic { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--mut); }
+.picker-search input { padding-left: 34px; }
+.picker select { margin-top: 2px; }

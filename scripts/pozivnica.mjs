@@ -1,5 +1,5 @@
 // Pravi pozivni link (postavljanje lozinke) direktno u bazi: za prvog admina ili ako se admin zakljuca napolje.
-//   npm run pozivnica -- <mejl> [--remote] [--preview] [--admin] [--url https://izvoz-cbo.pages.dev]
+//   npm run pozivnica -- <mejl> [--remote] [--preview] [--admin] [--url https://uvoz-izvoz-cbo.pages.dev]
 // Bez --remote radi nad lokalnom bazom (http://localhost:8788). Link vazi 7 dana, jednokratan je i prikazuje se samo jednom.
 // --admin: nalog se upisuje (ili vraca) kao aktivan admin. Bez --admin nalog mora vec da postoji.
 import { randomBytes, createHash } from 'node:crypto';
@@ -10,7 +10,7 @@ const args = process.argv.slice(2);
 const email = (args.find(a => !a.startsWith('--') && a.includes('@')) || '').trim().toLowerCase();
 const remote = args.includes('--remote'), preview = args.includes('--preview'), admin = args.includes('--admin');
 const urlArg = args.includes('--url') ? args[args.indexOf('--url') + 1] : '';
-const url = urlArg || (remote ? 'https://izvoz-cbo.pages.dev' : 'http://localhost:8788');
+const url = urlArg || (remote ? 'https://uvoz-izvoz-cbo.pages.dev' : 'http://localhost:8788');
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
   console.error('Upotreba: npm run pozivnica -- <mejl> [--remote] [--preview] [--admin] [--url <adresa aplikacije>]');
   process.exit(1);
@@ -36,7 +36,7 @@ const sql = [
 mkdirSync('.wrangler', { recursive: true });
 const file = '.wrangler/pozivnica.sql';
 writeFileSync(file, sql);
-const db = preview ? 'izvoz-cbo-preview' : 'izvoz-cbo';
+const db = preview ? 'uvoz-izvoz-cbo-preview' : 'uvoz-izvoz-cbo';
 const target = remote ? ['--remote', ...(preview ? ['--env', 'preview'] : ['--env', 'production'])] : ['--local'];
 let out;
 try {

@@ -1,4 +1,4 @@
--- Uvoz kontrolora: osnovna sema.
+-- Uvoz/izvoz kontrolora: osnovna sema.
 -- Vremena su ISO 8601 u UTC (npr. 2026-11-30T12:00:00.000Z).
 
 -- ===================== Regioni i opstine =====================

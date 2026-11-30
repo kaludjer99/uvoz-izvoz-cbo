@@ -7,6 +7,8 @@ import { loadUser } from './authz/context';
 import { HttpError } from './lib/errors';
 import { auth } from './routes/auth';
 import { me } from './routes/me';
+import { access, opstineList } from './routes/access';
+import { accessAdmin } from './routes/admin-users';
 
 const app = new Hono<AppEnv>().basePath('/api');
 
@@ -22,6 +24,11 @@ app.use('*', async (c, next) => {
 
 app.route('/auth', auth);
 app.route('/me', me);
+app.route('/access', access);
+app.route('/access-admin', accessAdmin);
+
+// Spisak opstina za formu zahteva za pristup (javno: nije licni podatak).
+app.get('/opstine', async c => c.json({ regioni: await opstineList(c.env.DB) }));
 
 app.notFound(c => c.json({ error: 'Nepostojeća adresa.' }, 404));
 
