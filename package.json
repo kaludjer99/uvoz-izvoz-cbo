@@ -10,12 +10,14 @@
     "pozivnica": "node scripts/pozivnica.mjs",
     "seed:demo": "node scripts/seed-demo.mjs",
     "typecheck": "tsc --noEmit",
+    "e2e": "playwright test",
     "test": "node scripts/check-text.mjs && vitest run",
     "deploy": "wrangler pages deploy public"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.1",
     "@cloudflare/workers-types": "^5.20261129.1",
+    "@playwright/test": "^1.65.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "wrangler": "^4.169.1"

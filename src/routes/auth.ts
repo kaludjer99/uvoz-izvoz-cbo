@@ -4,10 +4,11 @@ import { Router } from '../lib/router';
 import type { AppEnv } from '../types';
 import { readJson } from '../types';
 import { checkPassword, DUMMY_HASH, hashPassword, verifyPassword } from '../auth/password';
-import { clearSessionCookie, createSession, deleteSession, findInvite, sessionCookie } from '../auth/session';
+import { clearSessionCookie, createSession, deleteSession, findInvite, readSessionToken, sessionCookie } from '../auth/session';
 import { overLimit, pruneEvents, recordEvent } from '../lib/ratelimit';
 import { audit } from '../lib/audit';
-import { clientIp, EMAIL_RE, normEmail, nowIso } from '../lib/util';
+import { clientIp, EMAIL_RE, normEmail, nowIso, sha256 } from '../lib/util';
+import { requireLogin } from '../authz/context';
 import { fail } from '../lib/errors';
 
 const MIN15 = 15 * 60e3;
@@ -100,4 +101,32 @@ auth.post('/invite/accept', async c => {
   const token = await createSession(db, c.req.raw, i.email);
   c.header('Set-Cookie', sessionCookie(c.req.raw, token));
   return c.json({ ok: true });
+});
+
+// Promena lozinke prijavljenog korisnika: trazi se trenutna lozinka; posle promene se gase sve druge sesije.
+auth.post('/change-password', async c => {
+  const u = requireLogin(c.get('user'));
+  const b = await readJson(c);
+  const db = c.env.DB;
+  const key = 'login-email:' + u.email;
+  if (await overLimit(db, [[key, 5, MIN15]])) fail(429, 'Previše pogrešnih pokušaja. Sačekaj 15 minuta.');
+  const row = await db.prepare('SELECT password_hash FROM users WHERE email = ?').bind(u.email).first<{ password_hash: string }>();
+  const stara = String(b.stara ?? '');
+  if (!row || !row.password_hash || stara.length > 200 || !(await verifyPassword(stara, row.password_hash))) {
+    await db.batch([recordEvent(db, key), pruneEvents(db)]);
+    fail(400, 'Trenutna lozinka nije tačna.');
+  }
+  const bad = checkPassword(b.nova);
+  if (bad) fail(400, bad);
+  if (String(b.nova) === stara) fail(400, 'Nova lozinka mora biti drugačija od trenutne.');
+  const token = readSessionToken(c.req.raw);
+  const keep = token ? await sha256(token) : '';
+  await db.batch([
+    db.prepare('UPDATE users SET password_hash = ? WHERE email = ?').bind(await hashPassword(String(b.nova)), u.email),
+    db.prepare('DELETE FROM sessions WHERE email = ? AND token_hash <> ?').bind(u.email, keep),
+    db.prepare('DELETE FROM invites WHERE email = ? AND used_at IS NULL').bind(u.email),
+    db.prepare('DELETE FROM password_resets WHERE email = ?').bind(u.email),
+    audit(db, { actor: u.email, action: 'promena-lozinke', entity: 'user', entityId: u.email }),
+  ]);
+  return c.json({ ok: true, msg: 'Lozinka je promenjena. Na drugim uređajima treba se ponovo prijaviti.' });
 });

@@ -240,3 +240,37 @@ describe('CSRF i zaglavlja', () => {
     expect(pr.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
   });
 });
+
+describe('ogranicenje broja izmena', () => {
+  it('posle limita izmene po korisniku se odbijaju sa 429, a citanje radi', async () => {
+    const email = await makeUser(uniqueEmail('lim'), { municipalityId: 1 });
+    const o = { base: 'http://localhost:8788', env: { ENVIRONMENT: 'development', DEV_AUTH_EMAIL: email, WRITE_LIMIT_PER_MIN: '3' } };
+    const body = { funkcija: 'ČBO', prioritet: 'Visok', glasanje: 'Glasaju pa putuju', broj: 1 };
+    for (let i = 0; i < 3; i++) expect((await call('/api/requests/create', { ...o, body })).status).toBe(200);
+    const r = await call('/api/requests/create', { ...o, body });
+    expect(r.status).toBe(429);
+    expect((await json(r)).error).toMatch(/Previše izmena/);
+    expect((await call('/api/state', o)).status).toBe(200);
+  });
+});
+
+describe('promena lozinke', () => {
+  it('trazi tacnu trenutnu lozinku, menja je i gasi druge sesije, a trenutna ostaje', async () => {
+    const email = await makeUser(uniqueEmail('pw'));
+    const cur = await login(email);
+    const other = await login(email);
+    expect((await call('/api/auth/change-password', { cookie: cur, body: { stara: 'pogresna-lozinka', nova: 'sasvim nova lozinka' } })).status).toBe(400);
+    expect((await call('/api/auth/change-password', { cookie: cur, body: { stara: 'lozinka-za-test', nova: 'kratka' } })).status).toBe(400);
+    expect((await call('/api/auth/change-password', { cookie: cur, body: { stara: 'lozinka-za-test', nova: 'lozinka-za-test' } })).status).toBe(400);
+    const ok = await call('/api/auth/change-password', { cookie: cur, body: { stara: 'lozinka-za-test', nova: 'sasvim nova lozinka' } });
+    expect(ok.status).toBe(200);
+    expect((await call('/api/me', { cookie: cur })).status).toBe(200);
+    expect((await call('/api/me', { cookie: other })).status).toBe(401);
+    expect((await call('/api/auth/login', { body: { email, lozinka: 'lozinka-za-test' } })).status).toBe(401);
+    await login(email, 'sasvim nova lozinka');
+  });
+
+  it('bez prijave nije moguce', async () => {
+    expect((await call('/api/auth/change-password', { body: { stara: 'a', nova: 'bbbbbbbbbbbb' } })).status).toBe(401);
+  });
+});

@@ -10,6 +10,8 @@ export interface Env {
   BOOTSTRAP_ADMINS?: string;
   /** 'true' ili 'false': da li koordinatori smeju da odobravaju zahteve za pristup. Podrazumevano 'true'. */
   COORDINATOR_CAN_APPROVE?: string;
+  /** Najvise izmena u minuti po korisniku (podrazumevano 120). */
+  WRITE_LIMIT_PER_MIN?: string;
 }
 
 export const isDevelopment = (env: Env) => env.ENVIRONMENT === 'development';

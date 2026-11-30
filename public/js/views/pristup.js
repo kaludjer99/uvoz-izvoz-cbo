@@ -69,20 +69,20 @@ function sectionPending() {
     ${can.length > 1 ? `<button class="btn primary sm" data-pa="bulk-approve" ${P.sel.size ? '' : 'disabled'}>${icon('check')} Odobri izabrane${P.sel.size ? ` (${P.sel.size})` : ''}</button>` : ''}</div>`;
   if (!P.data.koordinatorOdobrava && !isAdmin()) h += `<div class="bd"><div class="note-box">Odobravanje zahteva je trenutno dozvoljeno samo adminu.</div></div>`;
   if (!pend.length) return h + `<div class="empty">${icon('check')}Nema zahteva koji čekaju.</div></section>`;
-  h += `<div class="tw"><table><thead><tr>
+  h += `<div class="tw"><table class="rtable"><thead><tr>
     <th style="width:1%">${can.length > 1 ? `<input type="checkbox" class="chk" data-pa="sel-all" aria-label="Izaberi sve zahteve" ${P.sel.size === can.length ? 'checked' : ''}>` : '<span class="sr-only">Izbor</span>'}</th>
     <th>Vreme</th><th>Mejl</th><th>Ime</th><th>Opština</th><th>Napomena</th><th>Oznake</th><th></th></tr></thead><tbody>`;
   for (const k of pend) {
     const m = mi.get(k.opstinaId);
     h += `<tr>
-      <td>${k.moze.odluka ? `<input type="checkbox" class="chk" data-pa="sel" data-email="${esc(k.email)}" ${P.sel.has(k.email) ? 'checked' : ''} aria-label="Izaberi zahtev ${esc(k.email)}">` : ''}</td>
-      <td class="muted">${esc(fmtDate(k.zatrazeno))}</td>
-      <td><b>${esc(k.email)}</b><span class="sub">mejl nije potvrđen, proveri identitet</span></td>
-      <td>${esc(k.ime)}</td>
-      <td>${m ? `${esc(m.name)}<span class="sub">${esc(m.region)}</span>` : '<span class="muted">nije izabrana</span>'}</td>
-      <td class="wrap muted">${esc(k.napomena)}</td>
-      <td>${flags(k)}</td>
-      <td class="actions">${k.moze.odluka ? `<button class="btn danger-line sm" data-pa="reject" data-email="${esc(k.email)}">Odbij</button><button class="btn primary sm" data-pa="approve" data-email="${esc(k.email)}">Odobri</button>` : '<span class="muted small">nije u tvojoj nadležnosti</span>'}</td>
+      <td class="r-sel">${k.moze.odluka ? `<input type="checkbox" class="chk" data-pa="sel" data-email="${esc(k.email)}" ${P.sel.has(k.email) ? 'checked' : ''} aria-label="Izaberi zahtev ${esc(k.email)}">` : ''}</td>
+      <td class="muted" data-label="Vreme">${esc(fmtDate(k.zatrazeno))}</td>
+      <td class="r-sub"><b>${esc(k.email)}</b><span class="sub">mejl nije potvrđen, proveri identitet</span></td>
+      <td class="r-title">${esc(k.ime)}</td>
+      <td data-label="Opština">${m ? `${esc(m.name)}<span class="sub">${esc(m.region)}</span>` : '<span class="muted">nije izabrana</span>'}</td>
+      <td class="wrap muted r-wide${k.napomena ? '' : ' r-empty'}" data-label="Napomena">${esc(k.napomena)}</td>
+      <td class="r-wide${flags(k) ? '' : ' r-empty'}">${flags(k)}</td>
+      <td class="actions r-actions">${k.moze.odluka ? `<button class="btn danger-line sm" data-pa="reject" data-email="${esc(k.email)}">Odbij</button><button class="btn primary sm" data-pa="approve" data-email="${esc(k.email)}">Odobri</button>` : '<span class="muted small">nije u tvojoj nadležnosti</span>'}</td>
     </tr>`;
   }
   return h + '</tbody></table></div></section>';
@@ -92,9 +92,9 @@ function sectionResets() {
   const r = P.data.zahteviLozinke;
   if (!r.length) return '';
   return `<section class="card section" aria-labelledby="hR"><div class="hd"><h3 id="hR">${icon('key')} Zahtevi za novu lozinku</h3><span class="chip warn">${r.length}</span></div>
-    <div class="tw"><table><thead><tr><th>Vreme</th><th>Mejl</th><th>Ime</th><th></th></tr></thead><tbody>
-    ${r.map(x => `<tr><td class="muted">${esc(fmtDate(x.kada))}</td><td><b>${esc(x.email)}</b></td><td>${esc(x.ime)}</td>
-      <td class="actions"><button class="btn primary sm" data-pa="link" data-email="${esc(x.email)}">${icon('key')} Napravi link</button></td></tr>`).join('')}
+    <div class="tw"><table class="rtable"><thead><tr><th>Vreme</th><th>Mejl</th><th>Ime</th><th></th></tr></thead><tbody>
+    ${r.map(x => `<tr><td class="muted" data-label="Vreme">${esc(fmtDate(x.kada))}</td><td class="r-sub"><b>${esc(x.email)}</b></td><td class="r-title">${esc(x.ime)}</td>
+      <td class="actions r-actions"><button class="btn primary sm" data-pa="link" data-email="${esc(x.email)}">${icon('key')} Napravi link</button></td></tr>`).join('')}
     </tbody></table></div><div class="ft">Link pošalji toj osobi (Telegram, WhatsApp). Važi 7 dana i može se iskoristiti jednom. Pre slanja proveri da li je zahtev zaista od nje.</div></section>`;
 }
 
@@ -124,21 +124,21 @@ function sectionUsers() {
       <input class="grow" type="search" data-pf="q" value="${esc(f.q)}" placeholder="Pretraži ime ili mejl" aria-label="Pretraži korisnike">
     </div>`;
   if (!rows.length) return h + `<div class="empty">Nema korisnika za izabrane filtere.</div></section>`;
-  h += `<div class="tw"><table><thead><tr><th>Mejl</th><th>Ime</th><th>Opština</th><th>Uloga</th><th>Nadležnost</th><th>Status</th><th>Poslednja prijava</th><th>Dodao ili odobrio</th><th></th></tr></thead><tbody>`;
+  h += `<div class="tw"><table class="rtable"><thead><tr><th>Mejl</th><th>Ime</th><th>Opština</th><th>Uloga</th><th>Nadležnost</th><th>Status</th><th>Poslednja prijava</th><th>Dodao ili odobrio</th><th></th></tr></thead><tbody>`;
   for (const k of rows) {
     const m = mi.get(k.opstinaId), st = STATUS[k.status] || [k.status, ''];
     const me = k.email === P.data.ja;
     const who = k.odlucio || k.dodao;
     h += `<tr>
-      <td><b>${esc(k.email)}</b>${me ? ' <span class="muted">(ti)</span>' : ''}${k.stalniAdmin ? '<span class="sub">stalni admin</span>' : ''}${!k.imaLozinku && k.status === 'active' ? '<span class="sub">još nije postavio lozinku</span>' : ''}</td>
-      <td>${esc(k.ime) || '<span class="muted">nije uneto</span>'}</td>
-      <td>${m ? `${esc(m.name)}<span class="sub">${esc(m.region)}</span>` : '<span class="muted">nema</span>'}</td>
-      <td>${k.uloga === 'admin' ? '<span class="chip admin">Admin</span>' : k.uloga === 'coordinator' ? '<span class="chip koord">Koordinator</span>' : '<span class="muted">Korisnik</span>'}</td>
-      <td>${scopeCell(k)}</td>
-      <td><span class="chip ${st[1]}">${st[0]}</span>${k.status === 'rejected' && k.razlog ? `<span class="sub" title="${esc(k.razlog)}">razlog: ${esc(k.razlog.slice(0, 40))}</span>` : ''}</td>
-      <td class="muted">${esc(fmtDate(k.poslednjaPrijava)) || 'nikad'}</td>
-      <td class="muted">${who ? esc(who) + `<span class="sub">${esc(fmtDate(k.odluceno || k.dodato))}</span>` : ''}</td>
-      <td class="actions">
+      <td class="r-sub"><b>${esc(k.email)}</b>${me ? ' <span class="muted">(ti)</span>' : ''}${k.stalniAdmin ? '<span class="sub">stalni admin</span>' : ''}${!k.imaLozinku && k.status === 'active' ? '<span class="sub">još nije postavio lozinku</span>' : ''}</td>
+      <td class="r-title">${esc(k.ime) || '<span class="muted">nije uneto</span>'}</td>
+      <td data-label="Opština">${m ? `${esc(m.name)}<span class="sub">${esc(m.region)}</span>` : '<span class="muted">nema</span>'}</td>
+      <td data-label="Uloga">${k.uloga === 'admin' ? '<span class="chip admin">Admin</span>' : k.uloga === 'coordinator' ? '<span class="chip koord">Koordinator</span>' : '<span class="muted">Korisnik</span>'}</td>
+      <td class="${k.nadleznost ? 'r-wide' : 'r-empty'}" data-label="Nadležnost">${scopeCell(k)}</td>
+      <td data-label="Status"><span class="chip ${st[1]}">${st[0]}</span>${k.status === 'rejected' && k.razlog ? `<span class="sub" title="${esc(k.razlog)}">razlog: ${esc(k.razlog.slice(0, 40))}</span>` : ''}</td>
+      <td class="muted" data-label="Poslednja prijava">${esc(fmtDate(k.poslednjaPrijava)) || 'nikad'}</td>
+      <td class="muted" data-label="Dodao ili odobrio">${who ? esc(who) + `<span class="sub">${esc(fmtDate(k.odluceno || k.dodato))}</span>` : ''}</td>
+      <td class="actions r-actions">
         ${k.moze.link ? `<button class="btn line sm" data-pa="link" data-email="${esc(k.email)}" title="Link za postavljanje lozinke">${icon('key')}<span class="sr-only">Link za lozinku</span></button>` : ''}
         ${k.moze.izmena ? `<button class="btn line sm" data-pa="edit" data-email="${esc(k.email)}">Izmeni</button>` : ''}
         ${k.moze.ukloni ? `<button class="btn danger-line sm" data-pa="disable" data-email="${esc(k.email)}">Ukloni pristup</button>` : ''}
@@ -188,7 +188,7 @@ function bulkPreview() {
   if (!P.bulk) return '';
   const rows = P.bulk;
   const ok = rows.filter(r => !r.problem).length;
-  let h = `<div class="tw" style="margin-top:14px;border:1px solid var(--line);border-radius:12px"><table><thead><tr><th>Red</th><th>Mejl</th><th>Ime</th><th>Opština</th><th>Provera</th></tr></thead><tbody>`;
+  let h = `<div class="tw" style="margin-top:14px;border:1px solid var(--line);border-radius:12px"><table class="rtable"><thead><tr><th>Red</th><th>Mejl</th><th>Ime</th><th>Opština</th><th>Provera</th></tr></thead><tbody>`;
   rows.forEach((r, i) => {
     let op = r.opstina ? esc(r.opstina) : `<span class="muted">${esc(r.opstinaTekst) || 'nema'}</span>`;
     if (r.problem === 'opstina' || r.fix) {
@@ -196,8 +196,8 @@ function bulkPreview() {
         <option value="">${esc(r.opstinaTekst || 'Izaberi')}: nepoznata</option>${ME.opstine.map(g => `<optgroup label="${esc(g.name)}">${g.opstine.filter(o => !managed() || managed().has(o.id)).map(o => `<option value="${o.id}" ${o.id === r.opstinaId ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</optgroup>`).join('')}</select>
         ${r.predlog && !r.opstinaId ? `<span class="sub">predlog: <button class="btn link" data-pa="bulk-suggest" data-i="${i}">${esc(r.predlog.name)}</button></span>` : ''}`;
     }
-    h += `<tr><td class="muted">${r.red}</td><td>${esc(r.email)}</td><td>${esc(r.ime)}</td><td>${op}</td>
-      <td>${r.problem ? `<span class="chip ${PROBLEM_CHIP[r.problem] || 'warn'}">${esc(r.poruka)}</span>` : '<span class="chip ok">U redu</span>'}</td></tr>`;
+    h += `<tr><td class="muted" data-label="Red">${r.red}</td><td class="r-sub">${esc(r.email)}</td><td class="r-title">${esc(r.ime)}</td><td class="r-wide" data-label="Opština">${op}</td>
+      <td class="r-wide">${r.problem ? `<span class="chip ${PROBLEM_CHIP[r.problem] || 'warn'}">${esc(r.poruka)}</span>` : '<span class="chip ok">U redu</span>'}</td></tr>`;
   });
   h += `</tbody></table></div>
     <div class="actions-row"><span class="muted small" style="margin-right:auto">${ok} od ${rows.length} ${plural(rows.length, 'reda', 'reda', 'redova')} može da se upiše. Redovi sa problemom se preskaču.</span>
@@ -210,10 +210,10 @@ function sectionHistory() {
   if (!h.length) return '';
   const lab = { approved: ['Odobren', 'ok'], rejected: ['Odbijen', 'bad'], withdrawn: ['Povučen', ''] };
   return `<details class="card section"><summary class="hd" style="cursor:pointer"><h3>Ranije odluke o zahtevima (${h.length})</h3></summary>
-    <div class="tw"><table><thead><tr><th>Mejl</th><th>Ime</th><th>Opština</th><th>Odluka</th><th>Razlog</th><th>Ko</th><th>Kada</th></tr></thead><tbody>
-    ${h.map(x => `<tr><td>${esc(x.email)}</td><td>${esc(x.name)}</td><td>${esc(x.municipality_text)}</td>
-      <td><span class="chip ${(lab[x.status] || ['', ''])[1]}">${(lab[x.status] || [x.status])[0]}</span></td><td class="wrap muted">${esc(x.reason)}</td>
-      <td class="muted">${esc(x.decided_by || '')}</td><td class="muted">${esc(fmtDate(x.decided_at))}</td></tr>`).join('')}
+    <div class="tw"><table class="rtable"><thead><tr><th>Mejl</th><th>Ime</th><th>Opština</th><th>Odluka</th><th>Razlog</th><th>Ko</th><th>Kada</th></tr></thead><tbody>
+    ${h.map(x => `<tr><td class="r-sub">${esc(x.email)}</td><td class="r-title">${esc(x.name)}</td><td data-label="Opština">${esc(x.municipality_text)}</td>
+      <td data-label="Odluka"><span class="chip ${(lab[x.status] || ['', ''])[1]}">${(lab[x.status] || [x.status])[0]}</span></td><td class="wrap muted r-wide${x.reason ? '' : ' r-empty'}" data-label="Razlog">${esc(x.reason)}</td>
+      <td class="muted" data-label="Ko">${esc(x.decided_by || '')}</td><td class="muted" data-label="Kada">${esc(fmtDate(x.decided_at))}</td></tr>`).join('')}
     </tbody></table></div></details>`;
 }
 
@@ -268,7 +268,7 @@ export function invitesModal(pozivi) {
   const all = pozivi.map(p => p.tekst).join('\n\n');
   openModal('Pozivi za slanje', `${pozivi.length} ${plural(pozivi.length, 'poziv', 'poziva', 'poziva')}. Pošalji svaki toj osobi (Telegram, WhatsApp, SMS).`, `
     <div class="invite-list">${pozivi.map((p, i) => `<div class="invite"><textarea id="inv${i}" readonly aria-label="Poziv za ${esc(p.email)}">${esc(p.tekst)}</textarea>
-      <button class="btn line sm" data-pa="copy" data-target="inv${i}">${icon('copy')} Kopiraj</button></div>`).join('')}</div>
+      <div class="invite-btns">${navigator.share ? `<button class="btn primary sm" data-pa="share" data-target="inv${i}">${icon('send')} Pošalji</button>` : ''}<button class="btn line sm" data-pa="copy" data-target="inv${i}">${icon('copy')} Kopiraj</button></div></div>`).join('')}</div>
     ${pozivi.length > 1 ? `<textarea id="invAll" hidden>${esc(all)}</textarea>` : ''}
     <p class="muted small" style="margin:0">Linkovi se prikazuju samo sada. Ako se izgube, napravi novi link (ikonica ključa u tabeli korisnika).</p>
     <div class="actions-row">${pozivi.length > 1 ? `<button class="btn line" data-pa="copy" data-target="invAll">${icon('copy')} Kopiraj sve</button>` : ''}<button class="btn primary" data-action="modal-close">Gotovo</button></div>`, { wide: true });
@@ -328,6 +328,11 @@ document.addEventListener('click', async e => {
     return;
   }
   if (a === 'copy') return copyText($('#' + b.dataset.target).value, $('#' + b.dataset.target));
+  if (a === 'share') {
+    // deljenje na telefonu (Telegram, WhatsApp, SMS...); ako korisnik odustane, nista se ne desava
+    try { await navigator.share({ text: $('#' + b.dataset.target).value }); } catch { /* odustao */ }
+    return;
+  }
 });
 
 function fixRow(r, id) {

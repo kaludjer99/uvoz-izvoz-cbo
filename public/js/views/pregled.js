@@ -32,19 +32,19 @@ export function render(main) {
   let right = '';
   if (probs.length) {
     right += `<section class="card section" aria-labelledby="pr-err"><div class="hd"><h3 id="pr-err" style="color:var(--red-ink)">${icon('alert')}Greške koje treba ispraviti (${probs.length})</h3></div>
-      <div class="tw"><table><thead><tr><th scope="col">Osoba</th><th scope="col">Problem</th><th scope="col">Ispravlja</th><th scope="col">Ide u</th></tr></thead><tbody>
-      ${probs.map(r => `<tr><td>${esc(r.ime)} ${esc(r.prezime)}<span class="sub mono">${esc(r.jmbg)}</span></td><td>${probChips(r)}</td><td><b>${esc(r.daje)}</b></td><td>${esc(r.opstina)}</td></tr>`).join('')}
+      <div class="tw"><table class="rtable"><thead><tr><th scope="col">Osoba</th><th scope="col">Problem</th><th scope="col">Ispravlja</th><th scope="col">Ide u</th></tr></thead><tbody>
+      ${probs.map(r => `<tr><td class="r-title">${esc(r.ime)} ${esc(r.prezime)}<span class="sub mono">${esc(r.jmbg)}</span></td><td class="r-wide">${probChips(r)}</td><td data-label="Ispravlja"><b>${esc(r.daje)}</b></td><td data-label="Ide u">${esc(r.opstina)}</td></tr>`).join('')}
       </tbody></table></div></section>`;
   }
   if (!list.length) right += `<div class="card empty">Još nema zahteva${S.region ? ' u ovom regionu' : ''}.</div>`;
   else {
-    right += `<section class="card section" aria-label="Po opštinama"><div class="tw"><table><thead><tr><th scope="col">Opština</th><th scope="col" class="num">Traženo</th><th scope="col" class="num">Popunj.</th><th scope="col" class="num">Fali</th><th scope="col" class="num">Kompl.</th><th scope="col">Napredak</th></tr></thead><tbody>`;
+    right += `<section class="card section" aria-label="Po opštinama"><div class="tw"><table><thead><tr><th scope="col">Opština</th><th scope="col" class="num">Traženo</th><th scope="col" class="num">Popunj.</th><th scope="col" class="num">Fali</th><th scope="col" class="num">Kompl.</th><th scope="col" class="hide-sm">Napredak</th></tr></thead><tbody>`;
     for (const o of list) {
       const open = S.pregledOpen[o.opstina];
       right += `<tr class="click${open ? ' hl' : ''}" data-act="toggle-op" data-op="${esc(o.opstina)}" tabindex="0" aria-expanded="${!!open}">
         <td><b>${open ? '▾' : '▸'} ${esc(o.opstina)}</b><span class="sub">${esc(o.region)}</span></td>
         <td class="num">${o.t}</td><td class="num">${o.p}</td><td class="num">${o.t - o.p ? `<span class="big-num red-num">${o.t - o.p}</span>` : '<span class="chip ok">0</span>'}</td>
-        <td class="num">${o.k}</td><td>${pctBar(o.k, o.p, o.t, 'prog-sm')}</td></tr>`;
+        <td class="num">${o.k}</td><td class="hide-sm">${pctBar(o.k, o.p, o.t, 'prog-sm')}</td></tr>`;
       if (open) {
         for (const g of o.groups) {
           const filled = g.rows.filter(r => r.status === 'Popunjen');

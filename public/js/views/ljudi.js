@@ -18,14 +18,14 @@ export function render(main) {
   const bad = rs.filter(r => r._p.length).length;
   const k = (cls, ic, v, l) => `<div class="kpi ${cls}"><span class="kic">${icon(ic)}</span><div><div class="v">${v}</div><div class="l">${l}</div></div></div>`;
   h += `<section class="kpis" aria-label="Brojevi">${k('', 'users', rs.length, 'ukupno datih ljudi')}${k('green', 'shield-check', rs.length - bad, 'podaci u redu')}${k(bad ? 'red' : 'green', 'alert', bad, 'treba dopuniti ili ispraviti')}</section>`;
-  h += `<section class="card section" aria-label="Spisak ljudi"><div class="tw"><table><thead><tr>
+  h += `<section class="card section" aria-label="Spisak ljudi"><div class="tw"><table class="rtable"><thead><tr>
     <th scope="col">Ime i prezime</th><th scope="col">JMBG</th><th scope="col">Telefon</th><th scope="col">Funkcija</th><th scope="col">Obuka</th><th scope="col">Provera</th><th scope="col">Ide u</th><th scope="col"><span class="sr-only">Akcije</span></th>
   </tr></thead><tbody>`;
   for (const r of rs) {
     const can = canGiver(r.dajeId);
-    h += `<tr><td><b>${esc(r.ime)} ${esc(r.prezime)}</b></td><td class="mono">${r.jmbg ? esc(r.jmbg) : '<span class="no">nema</span>'}</td><td class="mono">${esc(r.telefon) || '<span class="no">nema</span>'}</td>
-      <td>${esc(r.funkcija)}</td><td>${esc(r.obuka) || '<span class="no">nije uneto</span>'}</td><td>${probChips(r)}</td><td class="muted">${esc(r.opstina)}<span class="sub">${esc(r.region)}</span></td>
-      <td class="actions">${can ? `<button class="btn line sm" data-act="edit-person" data-id="${esc(r.id)}">${icon('edit')}Izmeni</button><button class="btn danger-line sm" data-act="release" data-id="${esc(r.id)}">Povuci</button>` : ''}</td></tr>`;
+    h += `<tr><td class="r-title">${esc(r.ime)} ${esc(r.prezime)}</td><td class="mono" data-label="JMBG">${r.jmbg ? esc(r.jmbg) : '<span class="no">nema</span>'}</td><td class="mono" data-label="Telefon">${esc(r.telefon) || '<span class="no">nema</span>'}</td>
+      <td data-label="Funkcija">${esc(r.funkcija)}</td><td data-label="Obuka">${esc(r.obuka) || '<span class="no">nije uneto</span>'}</td><td class="r-wide">${probChips(r)}</td><td class="muted r-sub">ide u ${esc(r.opstina)}<span class="sub">${esc(r.region)}</span></td>
+      <td class="actions r-actions">${can ? `<button class="btn line sm" data-act="edit-person" data-id="${esc(r.id)}">${icon('edit')}Izmeni</button><button class="btn danger-line sm" data-act="release" data-id="${esc(r.id)}">Povuci</button>` : ''}</td></tr>`;
   }
   main.innerHTML = h + `</tbody></table></div><div class="ft">${rs.length} ${plural(rs.length, 'osoba', 'osobe', 'osoba')}, oni sa problemom su na vrhu.</div></section>`;
 }

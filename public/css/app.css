@@ -34,7 +34,18 @@
 .icon-btn:hover { background: rgba(255, 255, 255, .14); }
 .user-btn { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 4px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06); color: #fff; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
 .user-btn:hover { background: rgba(255, 255, 255, .14); }
-.avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #8b7ff0, #c1121f); font-weight: 800; font-size: 12px; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #7b6cf0; color: #fff; flex: none; }
+.avatar .ic { width: 17px; height: 17px; }
+.user-btn > .ic { width: 15px; height: 15px; opacity: .8; }
+.umenu { position: relative; }
+.umenu-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; min-width: 250px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 6px; display: flex; flex-direction: column; gap: 2px; animation: pop .15s ease-out; }
+.umenu-head { display: flex; gap: 10px; align-items: center; padding: 10px 10px 12px; border-bottom: 1px solid var(--line-2); margin-bottom: 4px; }
+.umenu-head b { display: block; font-size: 14px; }
+.umenu-head small { display: block; font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; }
+.umenu-pop [role=menuitem] { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; }
+.umenu-pop [role=menuitem]:hover, .umenu-pop [role=menuitem]:focus-visible { background: var(--violet-soft); color: var(--violet-ink); }
+.umenu-pop [role=menuitem].danger { color: var(--red-ink); }
+.umenu-pop [role=menuitem].danger:hover { background: var(--red-soft); }
 .tabs { display: flex; gap: 4px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; }
 .tab { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border: 0; background: none; color: #b9c1de; font: inherit; font-weight: 650; font-size: 14px; cursor: pointer; border-radius: 10px 10px 0 0; position: relative; white-space: nowrap; }
 .tab:hover { color: #fff; background: rgba(255, 255, 255, .06); }
@@ -306,3 +317,55 @@ td .sub { display: block; color: var(--ink-3); font-size: 12px; }
 [data-theme="dark"] .map-svg path.reg { stroke: #8f9bc4; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .map-svg path.m.act:hover { stroke: #fff; } :root:not([data-theme="light"]) .map-svg path.reg { stroke: #8f9bc4; } }
 @container app (max-width: 700px) { .map-svg { height: 52vh; } .map-regs { padding: 8px 12px; } }
+
+/* ---------- tabele kao kartice na telefonu (class="rtable") ----------
+   r-title: naslov kartice, r-sub: red ispod naslova, r-sel: stikla gore desno,
+   r-wide: celom sirinom, r-actions: krupna dugmad na dnu, r-empty: sakriva se. */
+@container app (max-width: 700px) {
+  table.rtable, .rtable tbody, .rtable tr, .rtable td { display: block; }
+  .rtable thead { display: none; }
+  .rtable tr { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 16px 14px; border-top: 1px solid var(--line-2); }
+  .rtable tbody tr:hover { background: none; }
+  .rtable td { border: 0; padding: 0; white-space: normal; overflow-wrap: anywhere; min-width: 0; max-width: none; font-size: 14px; }
+  .rtable td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); margin-bottom: 2px; }
+  .rtable td.r-title { order: -3; grid-column: 1 / -1; font-size: 17px; font-weight: 750; padding-right: 36px; }
+  .rtable td.r-sub { order: -2; grid-column: 1 / -1; margin-top: -8px; font-size: 13px; color: var(--ink-2); }
+  .rtable td.r-sub b { font-weight: 600; }
+  .rtable td.r-sel { position: absolute; right: 14px; top: 16px; }
+  .rtable td.r-wide { grid-column: 1 / -1; }
+  .rtable td.r-empty { display: none; }
+  .rtable td.r-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; text-align: left; margin-top: 4px; }
+  .rtable td.r-actions .btn { flex: 1 1 auto; min-height: 46px; font-size: 15px; margin: 0; }
+  .rtable td.r-actions .btn + .btn { margin-left: 0; }
+  .rtable td.r-actions .sr-only { position: static; width: auto; height: auto; margin: 0; clip: auto; overflow: visible; white-space: nowrap; }
+  /* ostale tabele na telefonu: manje vazne kolone se sakrivaju */
+  .hide-sm { display: none; }
+}
+
+/* telefon: prvo brojevi i spisak, mapa ispod */
+@container app (max-width: 980px) {
+  .split > .sticky { order: 2; }
+}
+@container app (max-width: 700px) {
+  .split td, .split th { padding-left: 6px; padding-right: 6px; }
+  .split table { font-size: 13px; }
+  .split td .sub { font-size: 11px; }
+  .kpi .s { display: none; }
+  .tabs .tab { padding: 0 11px; }
+}
+
+/* traka: zahtevi za pristup na cekanju */
+.notice { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 14px; background: var(--red-soft); color: var(--red-ink); text-decoration: none; font-size: 14px; border: 1px solid transparent; }
+.notice:hover { border-color: var(--red); }
+.notice .go { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 700; white-space: nowrap; }
+.notice .ic { width: 18px; height: 18px; }
+@container app (max-width: 700px) {
+  .modal .actions-row .btn { flex: 1; min-height: 46px; }
+}
+.invite-btns { display: flex; flex-direction: column; gap: 6px; }
+@container app (max-width: 700px) {
+  .invite { flex-direction: column; align-items: stretch; }
+  .invite-btns { flex-direction: row; }
+  .invite-btns .btn { flex: 1; min-height: 44px; }
+  .section .bd .actions-row .btn, #addOne .actions-row .btn { flex: 1; min-height: 46px; }
+}

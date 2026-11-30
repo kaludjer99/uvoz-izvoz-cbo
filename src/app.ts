@@ -1,10 +1,11 @@
-// API aplikacija (Hono). Na Pages je pokrece functions/api/[[route]].ts, a testovi je zovu direktno.
+// API aplikacija (sopstveni mali ruter, src/lib/router.ts). Na Pages je pokrece functions/api/[[route]].ts, a testovi je zovu direktno.
 // Svaki zahtev: bezbedno okruzenje → Origin → korisnik iz sesije → ruta (status, uloga, validacija, upis, audit).
 import { Router } from './lib/router';
 import type { AppEnv } from './types';
 import { envFailure, originProblem, withSecurityHeaders } from './guard';
 import { loadUser } from './authz/context';
 import { HttpError } from './lib/errors';
+import { overLimit, pruneEvents, recordEvent } from './lib/ratelimit';
 import { auth } from './routes/auth';
 import { me } from './routes/me';
 import { access, opstineList } from './routes/access';
@@ -19,7 +20,20 @@ app.use('*', async (c, next) => {
   if (bad) return withSecurityHeaders(bad, true);
   const o = originProblem(c.req.raw);
   if (o) return withSecurityHeaders(Response.json({ error: o }, { status: 403 }), true);
-  c.set('user', await loadUser(c.env, c.req.raw));
+  const user = await loadUser(c.env, c.req.raw);
+  c.set('user', user);
+  // Opsti limit upisa po korisniku (prijava i zahtev za pristup imaju svoje, strozije limite).
+  const path = new URL(c.req.url).pathname;
+  if (user && c.req.raw.method === 'POST' && !path.startsWith('/api/auth/')) {
+    const max = Number(c.env.WRITE_LIMIT_PER_MIN) > 0 ? Number(c.env.WRITE_LIMIT_PER_MIN) : 120;
+    const key = 'write:' + user.email;
+    if (await overLimit(c.env.DB, [[key, max, 60e3]])) {
+      return withSecurityHeaders(Response.json({ error: 'Previše izmena u kratkom roku. Sačekaj minut pa pokušaj ponovo.' }, { status: 429 }), true);
+    }
+    const stmts = [recordEvent(c.env.DB, key)];
+    if (Math.random() < 0.02) stmts.push(pruneEvents(c.env.DB));
+    await c.env.DB.batch(stmts);
+  }
   await next();
   if (c.res) c.res = withSecurityHeaders(c.res, true);
 });

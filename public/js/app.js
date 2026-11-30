@@ -1,7 +1,7 @@
 // Aplikacija posle prijave: zaglavlje ("Radim kao", uloga, tema, Osvezi, Odjava), kartice, ekrani bez pristupa.
 // Akcije u ekranima idu preko data-act="ime" (vidi ACTIONS); svaka izmena vraca sveze redove sa servera.
 import { get, post, setActAs } from './api.js';
-import { $, busy, closeModal, esc, fmtDate, formError, icon, opstinaPicker, plural, toast } from './ui.js';
+import { $, busy, closeModal, esc, fmtDate, formError, icon, openModal, opstinaPicker, plural, toast } from './ui.js';
 import { S, groups, setRows } from './state.js';
 import { renderPristup } from './views/pristup.js';
 import * as zahtevi from './views/zahtevi.js';
@@ -134,16 +134,22 @@ function actAsControl(me) {
 
 function header(tabs) {
   const me = S.me;
-  const initials = (me.ime || me.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(s => s[0].toUpperCase()).join('');
   return `<header class="hdr"><div class="hdr-in">
     <div class="hdr-row">
       <a class="brand" href="#zahtevi" data-tab="zahtevi" aria-label="Uvoz/izvoz kontrolora, početna"><span class="mark">${icon('check')}</span><span><b>Uvoz/izvoz kontrolora</b><small>razmena kontrolora između opština</small></span></a>
       <div class="hdr-right">
         ${actAsControl(me)}
         ${roleBadge(me)}
-        <button class="icon-btn hide-sm" data-act="theme" aria-label="${isDark() ? 'Svetla tema' : 'Tamna tema'}" title="${isDark() ? 'Svetla tema' : 'Tamna tema'}">${icon(isDark() ? 'sun' : 'moon')}</button>
         <button class="icon-btn" data-act="refresh" aria-label="Osveži podatke" title="Osveži podatke">${icon('refresh')}</button>
-        <button class="user-btn" data-act="logout" title="Odjava (${esc(me.email)})"><span class="avatar" aria-hidden="true">${esc(initials)}</span><span class="uname">Odjava</span><span class="sr-only">Odjavi se, nalog ${esc(me.email)}</span></button>
+        <div class="umenu">
+          <button class="user-btn" data-act="umenu" aria-haspopup="menu" aria-expanded="false" aria-controls="umenu-pop"><span class="avatar" aria-hidden="true">${icon('user')}</span><span class="uname">${esc((me.ime || 'Nalog').split(' ')[0])}</span>${icon('chevron-down')}<span class="sr-only">Nalog ${esc(me.email)}</span></button>
+          <div class="umenu-pop" id="umenu-pop" role="menu" hidden>
+            <div class="umenu-head"><span class="avatar" aria-hidden="true">${icon('user')}</span><span><b>${esc(me.ime || me.email)}</b>${me.ime ? `<small>${esc(me.email)}</small>` : ""}</span></div>
+            <button role="menuitem" data-act="change-password">${icon('key')}Promeni lozinku</button>
+            <button role="menuitem" data-act="theme">${icon(isDark() ? 'sun' : 'moon')}${isDark() ? 'Svetla tema' : 'Tamna tema'}</button>
+            <button role="menuitem" class="danger" data-act="logout">${icon('logout')}Odjavi se</button>
+          </div>
+        </div>
       </div>
     </div>
     <nav class="tabs" role="tablist" aria-label="Kartice">${tabs.map(([id, name]) =>
@@ -172,6 +178,7 @@ function render() {
   if (!tabs.some(t => t[0] === S.tab)) S.tab = 'zahtevi';
   root().innerHTML = `${header(tabs)}<main class="page" id="main" tabindex="-1"></main>`;
   renderTab();
+  scrollTabIntoView();
 }
 
 export function renderTab() {
@@ -184,6 +191,10 @@ export function renderTab() {
     return;
   }
   VIEWS[S.tab].render(main);
+  // zahtevi za pristup na cekanju: traka na vrhu (na telefonu se kartica Pristup cesto ne vidi bez skrolovanja)
+  if (S.me.pristup && S.me.naCekanju && S.tab !== 'pristup') {
+    main.insertAdjacentHTML('afterbegin', `<a class="notice" href="#pristup" data-tab="pristup">${icon('inbox')}<span><b>${S.me.naCekanju}</b> ${plural(S.me.naCekanju, 'zahtev za pristup čeka', 'zahteva za pristup čekaju', 'zahteva za pristup čeka')} odobrenje</span><span class="go">Otvori ${icon('chevron')}</span></a>`);
+  }
   window.scrollTo(0, y);
 }
 
@@ -259,11 +270,57 @@ function bindReqForm(mode) {
   });
 }
 
+/** Aktivna kartica se pomera u vidno polje (na telefonu se traka kartica skroluje). */
+function scrollTabIntoView() {
+  const t = document.querySelector('.tab[aria-selected="true"]');
+  if (t && t.parentElement) t.parentElement.scrollLeft = Math.max(0, t.offsetLeft - 12);
+}
+
+// ---------- nalog: meni i promena lozinke ----------
+function closeUserMenu() {
+  const pop = $('#umenu-pop');
+  if (!pop) return;
+  pop.hidden = true;
+  const b = $('.umenu .user-btn');
+  if (b) b.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#umenu-pop') && !$('#umenu-pop').hidden) { closeUserMenu(); $('.umenu .user-btn').focus(); } });
+
+function changePassword() {
+  openModal('Promeni lozinku', esc(S.me.email), `<form id="cpForm" novalidate style="display:flex;flex-direction:column;gap:14px">
+    <input type="email" autocomplete="username" value="${esc(S.me.email)}" hidden>
+    <div class="f"><label for="cp-old">Trenutna lozinka</label><input id="cp-old" type="password" autocomplete="current-password" required></div>
+    <div class="f"><label for="cp-new">Nova lozinka</label><input id="cp-new" type="password" autocomplete="new-password" minlength="10" required aria-describedby="cp-h"><small id="cp-h">Najmanje 10 znakova. Najbolje nekoliko reči koje lako pamtiš.</small></div>
+    <div class="f"><label for="cp-new2">Ponovi novu lozinku</label><input id="cp-new2" type="password" autocomplete="new-password" required></div>
+    <div id="m-err"></div>
+    <div class="actions-row"><button type="button" class="btn line" data-action="modal-close">Otkaži</button><button class="btn primary" type="submit">Sačuvaj lozinku</button></div></form>`);
+  $('#cpForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const stara = $('#cp-old').value, nova = $('#cp-new').value;
+    if (nova.length < 10) return formError($('#m-err'), 'Nova lozinka mora imati bar 10 znakova.');
+    if (nova !== $('#cp-new2').value) return formError($('#m-err'), 'Nove lozinke se ne poklapaju.');
+    busy(true);
+    try {
+      const r = await post('/api/auth/change-password', { stara, nova });
+      closeModal();
+      toast(r.msg);
+    } catch (x) { formError($('#m-err'), x.message); } finally { busy(false); }
+  });
+}
+
 // ---------- dogadjaji ----------
 const CORE = {
   reload: () => location.reload(),
   refresh: () => refreshAll('Osveženo'),
   theme: () => { localStorage.setItem('tema', isDark() ? 'light' : 'dark'); applyTheme(); render(); },
+  umenu: el => {
+    const pop = $('#umenu-pop');
+    const open = pop.hidden;
+    pop.hidden = !open;
+    el.setAttribute('aria-expanded', String(open));
+    if (open) pop.querySelector('[role=menuitem]').focus();
+  },
+  'change-password': () => changePassword(),
   logout: async () => { try { await post('/api/auth/logout', {}); } finally { location.replace('/prijava'); } },
   'status-edit': () => renderStatus(true),
   'status-cancel': () => renderStatus(false),
@@ -275,6 +332,10 @@ const CORE = {
 };
 
 document.addEventListener('click', e => {
+  // meni naloga se zatvara klikom van njega
+  const pop = $('#umenu-pop');
+  if (pop && !pop.hidden && !e.target.closest('.umenu')) closeUserMenu();
+  if (pop && !pop.hidden && e.target.closest('.umenu-pop [role=menuitem]')) closeUserMenu();
   const t = e.target.closest('[data-tab]');
   if (t) {
     e.preventDefault();
@@ -282,6 +343,7 @@ document.addEventListener('click', e => {
     history.replaceState(null, '', '#' + S.tab);
     document.querySelectorAll('.tab[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === S.tab)));
     renderTab();
+    scrollTabIntoView();
     $('#main').focus({ preventScroll: true });
     return;
   }
