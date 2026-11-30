@@ -10,14 +10,21 @@
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/auth.css">
 </head>
-<body class="auth">
-<main class="auth-wrap">
-  <div class="auth-brand">
-    <span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span>
-    <span><b>Uvoz/izvoz kontrolora</b><small>Razmena ljudi između opština</small></span>
-  </div>
+<body>
+<div class="auth">
+<aside class="auth-side">
+  <a class="brand" href="/prijava"><span class="mark"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span><span><b>Uvoz/izvoz kontrolora</b><small>razmena kontrolora između opština</small></span></a>
+  <div><h2>Opštine šalju kontrolore tamo gde fale.</h2><p class="sub">Opština kojoj trebaju ljudi pravi zahtev, druge opštine popunjavaju mesta. Pristup dobijaju samo odobreni ljudi iz mreže.</p></div>
+  <ol class="steps">
+    <li><span class="num">1</span><span><b>Pošalji zahtev</b><small>Mejl, lozinka, ime i opština u čije ime radiš.</small></span></li>
+    <li><span class="num">2</span><span><b>Koordinator ili admin te odobri</b><small>Vidi tvoj zahtev odmah. Dok čekaš, možeš da pratiš status.</small></span></li>
+    <li><span class="num">3</span><span><b>Uđi i radi</b><small>Pravi zahteve svoje opštine i šalji ljude drugima.</small></span></li>
+  </ol>
+  <div class="trust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Lozinka se nikad ne čuva, samo njen heš. Lični podaci kontrolora vide se tek posle odobrenja.</span></div>
+</aside>
+<main class="auth-main">
 
-  <form class="card auth-card" id="login" autocomplete="on" hidden novalidate>
+  <form class="auth-card" id="login" autocomplete="on" hidden novalidate>
     <div><h1>Prijava</h1><p class="muted">Prijavi se mejlom i lozinkom.</p></div>
     <div class="f"><label for="lEmail">Mejl</label><input id="lEmail" name="email" type="email" autocomplete="username" required></div>
     <div class="f"><label for="lPass">Lozinka</label>
@@ -30,23 +37,23 @@
     <a class="btn line auth-btn" href="#zahtev" data-go="register">Zatraži pristup</a>
   </form>
 
-  <form class="card auth-card" id="register" autocomplete="on" hidden novalidate>
+  <form class="auth-card" id="register" autocomplete="on" hidden novalidate>
     <div><h1>Zatraži pristup</h1><p class="muted">Popuni kratak zahtev. Admin ili koordinator tvoje opštine će ga pregledati. Dok čekaš, možeš da se prijaviš i vidiš status.</p></div>
     <div class="f"><label for="rEmail">Mejl <span class="req" aria-hidden="true">*</span></label><input id="rEmail" type="email" autocomplete="username" required maxlength="200"></div>
     <div class="f"><label for="rPass">Lozinka <span class="req" aria-hidden="true">*</span></label>
       <div class="pw"><input id="rPass" type="password" autocomplete="new-password" minlength="10" required aria-describedby="rHelp"><button type="button" class="eye" aria-label="Prikaži lozinku"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="o" cx="12" cy="12" r="3"/><path class="c" d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>
-      <small id="rHelp">Najmanje 10 znakova.</small>
+      <div class="pw-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div><small id="rHelp">Najmanje 10 znakova.</small>
     </div>
     <div class="f"><label for="rPass2">Ponovi lozinku <span class="req" aria-hidden="true">*</span></label><input id="rPass2" type="password" autocomplete="new-password" minlength="10" required></div>
     <div class="f"><label for="rIme">Ime i prezime <span class="req" aria-hidden="true">*</span></label><input id="rIme" autocomplete="name" required maxlength="100"></div>
     <div id="rOpstina"><p class="muted small">Učitavam opštine…</p></div>
-    <div class="f"><label for="rNote">Napomena</label><textarea id="rNote" rows="2" maxlength="300" placeholder="npr. koordinator za BM u Bloku 45, ili: uputio me Marko"></textarea><small>Nije obavezno. Pomaže da te prepoznaju.</small></div>
+    <div class="f"><label for="rNote">Napomena</label><textarea id="rNote" rows="2" maxlength="300" placeholder="npr. koordinator za BM u Bloku 45, ili: uputio me Marko"></textarea><small>Nije obavezno. Pomaže da te prepoznaju. <span id="rNoteN">0 / 300</span></small></div>
     <div class="alert err" id="rErr" role="alert" hidden></div>
     <button class="btn primary auth-btn" type="submit">Pošalji zahtev</button>
     <p class="small auth-note"><a href="/prijava" data-go="login">Već imaš nalog? Prijavi se</a></p>
   </form>
 
-  <form class="card auth-card" id="forgot" autocomplete="on" hidden novalidate>
+  <form class="auth-card" id="forgot" autocomplete="on" hidden novalidate>
     <div><h1>Zaboravljena lozinka</h1><p class="muted">Unesi mejl naloga. Administrator ili koordinator će dobiti zahtev i napraviti ti link za novu lozinku.</p></div>
     <div class="f"><label for="fEmail">Mejl</label><input id="fEmail" name="email" type="email" autocomplete="username" required></div>
     <div class="alert err" id="fErr" role="alert" hidden></div>
@@ -55,7 +62,7 @@
     <p class="small auth-note"><a href="/prijava" data-go="login">Nazad na prijavu</a></p>
   </form>
 
-  <form class="card auth-card" id="invite" autocomplete="on" hidden novalidate>
+  <form class="auth-card" id="invite" autocomplete="on" hidden novalidate>
     <div><h1 id="iTitle">Postavi lozinku</h1><p class="muted" id="iSub"></p></div>
     <input type="email" name="email" id="iEmail" autocomplete="username" hidden>
     <div class="f"><label for="iPass">Nova lozinka</label>
@@ -67,7 +74,7 @@
     <button class="btn primary auth-btn" type="submit">Sačuvaj lozinku i uđi</button>
   </form>
 
-  <div class="card auth-card" id="bad" hidden>
+  <div class="auth-card" id="bad" hidden>
     <h1>Link ne važi</h1>
     <p class="muted" id="badMsg"></p>
     <a class="btn line auth-btn" href="/prijava">Na prijavu</a>
@@ -75,6 +82,7 @@
 
   <p class="auth-foot">Podaci su dostupni samo odobrenim korisnicima.</p>
 </main>
+</div>
 <script type="module" src="/js/prijava.js"></script>
 </body>
 </html>

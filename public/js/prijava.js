@@ -60,6 +60,15 @@ $('forgot').addEventListener('submit', async e => {
   } catch (x) { err($('fErr'), x.message); } finally { busy(f, false); }
 });
 
+// jacina lozinke i brojac znakova napomene
+document.addEventListener('input', e => {
+  if (e.target.id === 'rPass') {
+    const v = e.target.value, score = (v.length >= 10) + (v.length >= 14) + /\d/.test(v) + /[^\w\s]|\s/.test(v);
+    document.querySelectorAll('#register .pw-meter i').forEach((i, k) => i.classList.toggle('on', k < score));
+  }
+  if (e.target.id === 'rNote') $('rNoteN').textContent = `${e.target.value.length} / 300`;
+});
+
 let opstineLoaded = false;
 async function loadOpstine() {
   if (opstineLoaded) return;

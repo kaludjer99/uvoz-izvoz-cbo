@@ -20,7 +20,7 @@ export const state = new Router<AppEnv>();
 /** Sva mesta koja nisu otkazana, sa podacima zahteva, u obliku redova kao u Code.gs (readRows_). */
 export async function readRows(db: D1Database) {
   const { results } = await db.prepare(`SELECT s.id, s.request_id AS grupa, s.seq, s.status,
-      r.created_at AS kreirano, r.created_by AS kreirao, rg.name AS region, rg.id AS regionId, m.name AS opstina, r.municipality_id AS opstinaId,
+      r.created_at AS kreirano, r.created_by AS kreirao, cu.name AS kreiraoIme, rg.name AS region, rg.id AS regionId, m.name AS opstina, r.municipality_id AS opstinaId,
       r.function AS funkcija, r.priority AS prioritet, r.voting AS glasanje, r.note AS napomena,
       gm.name AS daje, s.giver_municipality_id AS dajeId, s.filled_by AS popunio, s.filled_at AS popunjeno,
       s.first_name AS ime, s.last_name AS prezime, s.jmbg, s.residence_place AS mesto, s.residence_address AS adresa,
@@ -29,6 +29,7 @@ export async function readRows(db: D1Database) {
       s.comment AS komentar, s.updated_at AS izmenjeno, s.updated_by AS izmenio
     FROM slots s JOIN requests r ON r.id = s.request_id JOIN municipalities m ON m.id = r.municipality_id
     JOIN regions rg ON rg.id = m.region_id LEFT JOIN municipalities gm ON gm.id = s.giver_municipality_id
+    LEFT JOIN users cu ON cu.email = r.created_by
     WHERE s.status <> 'Otkazan' ORDER BY r.created_at, s.request_id, s.seq`).all<Record<string, unknown>>();
   // prazna polja kao prazni stringovi (kao u tabeli), brojevi ostaju brojevi
   return results.map(r => {

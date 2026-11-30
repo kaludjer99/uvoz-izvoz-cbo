@@ -8,6 +8,7 @@
     "db:remote": "wrangler d1 migrations apply uvoz-izvoz-cbo --remote --env production",
     "db:preview": "wrangler d1 migrations apply uvoz-izvoz-cbo-preview --remote --env preview",
     "pozivnica": "node scripts/pozivnica.mjs",
+    "seed:demo": "node scripts/seed-demo.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/check-text.mjs && vitest run",
     "deploy": "wrangler pages deploy public"

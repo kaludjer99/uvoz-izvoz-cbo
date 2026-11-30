@@ -1,0 +1,151 @@
+// Podesavanja (samo admin): regioni i opstine. Dodaj, preimenuj, premesti u drugi region, deaktiviraj.
+// Pre premestanja ili deaktivacije opstine koja ima podatke trazi se potvrda (potvrda: true).
+// GET /api/backup: pun izvoz baze u JSON (rezervna kopija), bez lozinki i sesija.
+import { Router } from '../lib/router';
+import type { AppEnv, Ctx } from '../types';
+import { readJson } from '../types';
+import { requireAdmin } from '../authz/context';
+import { audit } from '../lib/audit';
+import { text, nowIso } from '../lib/util';
+import { fail } from '../lib/errors';
+
+export const settings = new Router<AppEnv>();
+export const backup = new Router<AppEnv>();
+
+const admin = (c: Ctx) => requireAdmin(c.get('user'));
+const isUnique = (e: unknown) => /UNIQUE constraint failed/i.test(String(e instanceof Error ? e.message : e));
+
+function cleanTitle(v: unknown, what: string): string {
+  const s = text(v, 200);
+  if (!s) fail(400, `Upiši naziv ${what}.`);
+  if (s.length > 80) fail(400, 'Naziv je predugačak (najviše 80 znakova).');
+  return s;
+}
+
+async function usage(db: D1Database, id: number) {
+  return (await db.prepare(`SELECT
+      (SELECT COUNT(*) FROM requests WHERE municipality_id = ?1) AS zahteva,
+      (SELECT COUNT(*) FROM slots WHERE giver_municipality_id = ?1 AND status = 'Popunjen') AS datihLjudi,
+      (SELECT COUNT(*) FROM users WHERE municipality_id = ?1) AS korisnika,
+      (SELECT COUNT(*) FROM user_scopes WHERE municipality_id = ?1) AS nadleznosti`).bind(id).first<{ zahteva: number; datihLjudi: number; korisnika: number; nadleznosti: number }>())!;
+}
+
+settings.get('/list', async c => {
+  admin(c);
+  const db = c.env.DB;
+  const { results: regioni } = await db.prepare('SELECT id, name, sort, active FROM regions ORDER BY sort, name').all();
+  const { results: opstine } = await db.prepare(`SELECT m.id, m.name, m.region_id, m.active, m.map_name,
+      (SELECT COUNT(*) FROM requests r WHERE r.municipality_id = m.id) AS zahteva,
+      (SELECT COUNT(*) FROM slots s WHERE s.giver_municipality_id = m.id AND s.status = 'Popunjen') AS datihLjudi,
+      (SELECT COUNT(*) FROM users u WHERE u.municipality_id = m.id) AS korisnika
+    FROM municipalities m ORDER BY m.sort, m.name`).all();
+  return c.json({ regioni, opstine });
+});
+
+settings.post('/region-add', async c => {
+  const u = admin(c);
+  const db = c.env.DB;
+  const name = cleanTitle((await readJson(c)).name, 'regiona');
+  try {
+    const mx = await db.prepare('SELECT COALESCE(MAX(sort), 0) + 1 AS s FROM regions').first<{ s: number }>();
+    const r = await db.prepare('INSERT INTO regions (name, sort) VALUES (?, ?)').bind(name, mx!.s).run();
+    await audit(db, { actor: u.email, action: 'region-dodat', entity: 'region', entityId: r.meta.last_row_id, details: { name } }).run();
+  } catch (e) { if (isUnique(e)) fail(409, 'Region sa tim imenom već postoji.'); throw e; }
+  return c.json({ ok: true, msg: `Dodat region ${name}.` });
+});
+
+settings.post('/region-update', async c => {
+  const u = admin(c);
+  const db = c.env.DB;
+  const b = await readJson(c);
+  const r = await db.prepare('SELECT id, name, active FROM regions WHERE id = ?').bind(Number(b.id)).first<{ id: number; name: string; active: number }>();
+  if (!r) fail(404, 'Region nije pronađen.');
+  const name = b.name !== undefined ? cleanTitle(b.name, 'regiona') : r!.name;
+  const active = b.active !== undefined ? (b.active ? 1 : 0) : r!.active;
+  if (!active && r!.active && !b.potvrda) {
+    const n = await db.prepare('SELECT COUNT(*) AS n FROM municipalities WHERE region_id = ? AND active = 1').bind(r!.id).first<{ n: number }>();
+    if (n!.n) fail(409, `Region ima ${n!.n} aktivnih opština. Deaktivacijom se one skrivaju iz svih spiskova i iz nadležnosti koordinatora. Potvrdi ako to želiš.`, { potvrda: true });
+  }
+  try {
+    await db.batch([
+      db.prepare('UPDATE regions SET name = ?, active = ? WHERE id = ?').bind(name, active, r!.id),
+      audit(db, { actor: u.email, action: 'region-izmenjen', entity: 'region', entityId: r!.id, details: { staro: { name: r!.name, active: r!.active }, novo: { name, active } } }),
+    ]);
+  } catch (e) { if (isUnique(e)) fail(409, 'Region sa tim imenom već postoji.'); throw e; }
+  return c.json({ ok: true, msg: 'Region je sačuvan.' });
+});
+
+settings.post('/municipality-add', async c => {
+  const u = admin(c);
+  const db = c.env.DB;
+  const b = await readJson(c);
+  const name = cleanTitle(b.name, 'opštine');
+  const reg = await db.prepare('SELECT id FROM regions WHERE id = ?').bind(Number(b.regionId)).first();
+  if (!reg) fail(400, 'Izaberi region.');
+  const mapName = text(b.mapName, 80) || name;
+  try {
+    const mx = await db.prepare('SELECT COALESCE(MAX(sort), 0) + 1 AS s FROM municipalities WHERE region_id = ?').bind(Number(b.regionId)).first<{ s: number }>();
+    const r = await db.prepare('INSERT INTO municipalities (name, region_id, map_name, sort) VALUES (?, ?, ?, ?)').bind(name, Number(b.regionId), mapName, mx!.s).run();
+    await audit(db, { actor: u.email, action: 'opstina-dodata', entity: 'municipality', entityId: r.meta.last_row_id, details: { name, region: Number(b.regionId) } }).run();
+  } catch (e) { if (isUnique(e)) fail(409, 'Opština sa tim imenom već postoji.'); throw e; }
+  return c.json({ ok: true, msg: `Dodata opština ${name}.` });
+});
+
+settings.post('/municipality-update', async c => {
+  const u = admin(c);
+  const db = c.env.DB;
+  const b = await readJson(c);
+  const m = await db.prepare('SELECT id, name, region_id, active, map_name FROM municipalities WHERE id = ?').bind(Number(b.id))
+    .first<{ id: number; name: string; region_id: number; active: number; map_name: string | null }>();
+  if (!m) fail(404, 'Opština nije pronađena.');
+  const name = b.name !== undefined ? cleanTitle(b.name, 'opštine') : m!.name;
+  const regionId = b.regionId !== undefined ? Number(b.regionId) : m!.region_id;
+  const active = b.active !== undefined ? (b.active ? 1 : 0) : m!.active;
+  if (regionId !== m!.region_id && !(await db.prepare('SELECT 1 FROM regions WHERE id = ?').bind(regionId).first())) fail(400, 'Izaberi region.');
+  // Premestanje ili deaktivacija opstine koja ima podatke: potrebna potvrda.
+  if ((regionId !== m!.region_id || (!active && m!.active)) && !b.potvrda) {
+    const us = await usage(db, m!.id);
+    if (us.zahteva || us.datihLjudi || us.korisnika || us.nadleznosti) {
+      const parts = [];
+      if (us.zahteva) parts.push(`${us.zahteva} zahteva`);
+      if (us.datihLjudi) parts.push(`${us.datihLjudi} datih ljudi`);
+      if (us.korisnika) parts.push(`${us.korisnika} korisnika`);
+      if (us.nadleznosti) parts.push(`${us.nadleznosti} nadležnosti koordinatora`);
+      const what = !active && m!.active
+        ? 'Deaktivirana opština se ne pojavljuje u spiskovima, a njeni korisnici ne mogu da rade u njeno ime.'
+        : 'Premeštanje menja region u pregledu i nadležnost koordinatora tih regiona.';
+      fail(409, `Opština ${m!.name} ima podatke (${parts.join(', ')}). ${what} Potvrdi ako to želiš.`, { potvrda: true });
+    }
+  }
+  try {
+    await db.batch([
+      db.prepare('UPDATE municipalities SET name = ?, region_id = ?, active = ? WHERE id = ?').bind(name, regionId, active, m!.id),
+      audit(db, { actor: u.email, action: 'opstina-izmenjena', entity: 'municipality', entityId: m!.id,
+        details: { staro: { name: m!.name, region: m!.region_id, active: m!.active }, novo: { name, region: regionId, active } } }),
+    ]);
+  } catch (e) { if (isUnique(e)) fail(409, 'Opština sa tim imenom već postoji.'); throw e; }
+  return c.json({ ok: true, msg: 'Opština je sačuvana.' });
+});
+
+// Pun izvoz baze (rezervna kopija). Bez hesova lozinki, sesija i pozivnih linkova.
+backup.get('/', async c => {
+  const u = admin(c);
+  const db = c.env.DB;
+  const all = async (sql: string) => (await db.prepare(sql).all()).results;
+  const data = {
+    napravljeno: nowIso(),
+    napravio: u.email,
+    regions: await all('SELECT * FROM regions'),
+    municipalities: await all('SELECT * FROM municipalities'),
+    users: await all(`SELECT email, name, municipality_id, role, status, request_note, reject_reason, requested_at, decided_by, decided_at, created_by, created_at, last_login_at FROM users`),
+    user_scopes: await all('SELECT * FROM user_scopes'),
+    access_requests: await all('SELECT * FROM access_requests'),
+    requests: await all('SELECT * FROM requests'),
+    slots: await all('SELECT * FROM slots'),
+    audit_log: await all('SELECT * FROM audit_log ORDER BY id'),
+  };
+  await audit(db, { actor: u.email, action: 'izvoz-baze', entity: 'backup' }).run();
+  const res = c.json(data);
+  res.headers.set('Content-Disposition', `attachment; filename="uvoz-izvoz-kontrolora-${data.napravljeno.slice(0, 10)}.json"`);
+  return res;
+});

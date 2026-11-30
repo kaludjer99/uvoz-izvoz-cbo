@@ -30,13 +30,13 @@ export async function effectiveScope(db: D1Database, user: AuthUser): Promise<Sc
   const own = user.municipality_id;
   if (user.status !== 'active') return { all: false, managed: new Set(), actAs: new Set(), items: { regions: [], municipalities: [] } };
   if (user.role === 'admin') {
-    const { results } = await db.prepare('SELECT id FROM municipalities WHERE active = 1').all<{ id: number }>();
+    const { results } = await db.prepare('SELECT m.id FROM municipalities m JOIN regions r ON r.id = m.region_id WHERE m.active = 1 AND r.active = 1').all<{ id: number }>();
     const ids = new Set(results.map(r => r.id));
     return { all: true, managed: ids, actAs: ids, items: { regions: [], municipalities: [] } };
   }
   if (user.role === 'coordinator') {
     // Region se cuva kao region, pa opstina kasnije dodata u region automatski ulazi u nadleznost.
-    const { results } = await db.prepare(`SELECT m.id FROM municipalities m WHERE m.active = 1 AND (
+    const { results } = await db.prepare(`SELECT m.id FROM municipalities m JOIN regions rg ON rg.id = m.region_id WHERE m.active = 1 AND rg.active = 1 AND (
         m.region_id IN (SELECT region_id FROM user_scopes WHERE email = ?1 AND region_id IS NOT NULL)
         OR m.id IN (SELECT municipality_id FROM user_scopes WHERE email = ?1 AND municipality_id IS NOT NULL))`)
       .bind(user.email).all<{ id: number }>();
