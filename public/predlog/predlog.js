@@ -36,7 +36,7 @@ const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-h
 const P = (ime, prezime, jmbg, tel, mejl, mesto, obuka, sm, pr, daje, kont, kom, probs) => ({ ime, prezime, jmbg, tel, mejl, mesto, obuka, sm, pr, daje, kont, kom, probs });
 const REQS = [
   {
-    funkcija: 'ČBO', prioritet: 'Visok', glasanje: 'Glasaju pa putuju', trazeno: 10,
+    funkcija: 'ČBO', prioritet: 'Visok', glasanje: 'Glasaju pa putuju', trazeno: 10, autor: 'Jelena Jović', kad: '28.11.',
     napomena: 'Potrebni za biračka mesta u selima. Smeštaj je obezbeđen u Žabarima.',
     ljudi: [
       P('Milan', 'Petrović', '0306992710048', '+381 64 123 4567', 'milan.p@gmail.com', 'Kladovo', 'Online i Malverzacije', 'Da', 'Ne', 'Kladovo', true, 'Dolazi u 6:30, javio se', []),
@@ -48,14 +48,14 @@ const REQS = [
     ],
   },
   {
-    funkcija: 'Uzorak', prioritet: 'Srednji', glasanje: 'Žrtvuju glasove', trazeno: 3, napomena: '',
+    funkcija: 'Uzorak', prioritet: 'Srednji', glasanje: 'Žrtvuju glasove', trazeno: 3, napomena: '', autor: 'Petar Simić', kad: '29.11.',
     ljudi: [
       P('Marko', 'Jovanović', '1003988710031', '+381 64 901 2233', 'marko.j@gmail.com', 'Požarevac', 'Malverzacije', 'Da', 'Da', 'Požarevac', true, '', []),
       P('Sara', 'Nikolić', '2108997725046', '+381 66 334 5566', 'sara.n@gmail.com', 'Zaječar', 'Online', 'Ne', 'Da', 'Zaječar', true, 'Ima auto, vozi još dvoje', []),
       P('Luka', 'Popović', '0512993710055', '+381 69 112 7788', 'luka.p@outlook.com', 'Paraćin', 'Online', 'Da', 'Ne', 'Paraćin', false, '', []),
     ],
   },
-  { funkcija: 'ČBO', prioritet: 'Nizak', glasanje: 'Prebacuju glasanje', trazeno: 5, napomena: 'Rezerva ako neko otkaže.', ljudi: [] },
+  { funkcija: 'ČBO', prioritet: 'Nizak', glasanje: 'Prebacuju glasanje', trazeno: 5, napomena: 'Rezerva ako neko otkaže.', autor: 'Marija Lukić', kad: '30.11.', ljudi: [] },
 ];
 const PRI = { Visok: 'chip-red', Srednji: 'chip-amber', Nizak: '' };
 
@@ -122,7 +122,7 @@ function requestCard(r, ri) {
   let h = `<article class="req${r.prioritet === 'Visok' && s.fali ? ' urgent' : ''}" aria-label="Zahtev ${r.funkcija}, prioritet ${r.prioritet}">
     <div class="req-hd">
       <div>
-        <div class="req-tags"><span class="chip chip-violet">${r.funkcija}</span><span class="chip ${PRI[r.prioritet]}"><span class="dot"></span>${r.prioritet} prioritet</span><span class="chip">${r.glasanje}</span></div>
+        <div class="req-tags"><span class="chip chip-violet">${r.funkcija}</span><span class="chip ${PRI[r.prioritet]}"><span class="dot"></span>${r.prioritet} prioritet</span><span class="chip">${r.glasanje}</span><span class="author">napravio/la ${esc(r.autor)}, ${r.kad}</span></div>
         <div class="req-title"><span class="big">${s.pop}<span class="of"> / ${r.trazeno} popunjeno</span></span>
           <span class="stats">kompletno <b>${s.komp}</b> · kontaktirano <b>${s.kont}</b>${s.fali ? ` · <b style="color:var(--red-ink)">fali ${s.fali}</b>` : ''}</span></div>
       </div>
@@ -154,7 +154,7 @@ function requestCard(r, ri) {
 function screenZahtevi() {
   return header() + `<main class="page">
     <div class="page-head">
-      <div><div class="eyebrow">${icon('pin')}Opština Žabari · region Istok</div><h1>Moji zahtevi</h1><p class="lead">Koliko ljudi vam treba, ko vam ih šalje i koga ste već kontaktirali.</p></div>
+      <div><div class="eyebrow">${icon('pin')}Opština Žabari · region Istok</div><h1>Moji zahtevi</h1><p class="lead">Svi zahtevi opštine Žabari, bez obzira ko ih je napravio. Vidi ih i menja svako ko radi za Žabari.</p></div>
       <div class="actions"><button class="btn btn-secondary">${icon('download')}Izvezi sve dobijene</button><button class="btn btn-primary">${icon('plus')}Novi zahtev</button></div>
     </div>
     ${kpis()}
