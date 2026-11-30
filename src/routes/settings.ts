@@ -127,6 +127,20 @@ settings.post('/municipality-update', async c => {
   return c.json({ ok: true, msg: 'Opština je sačuvana.' });
 });
 
+// Dnevnik izmena (kao list "Log" u staroj tabeli): poslednjih 300 izmena, opciono pretraga po tekstu.
+// U dnevniku nikad nema JMBG-a, telefona ni adrese.
+// POST, ne GET: tekst pretrage (npr. mejl) ne sme u URL.
+settings.post('/audit', async c => {
+  admin(c);
+  const q = text((await readJson(c)).q, 100).toLowerCase();
+  const like = '%' + q.replace(/[%_]/g, '') + '%';
+  const { results } = await c.env.DB.prepare(`SELECT a.id, a.at, a.actor_email, m.name AS opstina, a.action, a.entity, a.entity_id, a.details_json
+      FROM audit_log a LEFT JOIN municipalities m ON m.id = a.acting_as_municipality
+      WHERE ?1 = '' OR lower(a.actor_email || ' ' || a.action || ' ' || a.entity_id || ' ' || a.details_json || ' ' || ifnull(m.name, '')) LIKE ?2
+      ORDER BY a.id DESC LIMIT 300`).bind(q, like).all();
+  return c.json({ stavke: results });
+});
+
 // Pun izvoz baze (rezervna kopija). Bez hesova lozinki, sesija i pozivnih linkova.
 backup.get('/', async c => {
   const u = admin(c);

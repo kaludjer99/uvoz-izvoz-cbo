@@ -62,3 +62,17 @@ describe('Podešavanja (opštine i regioni)', () => {
     expect(b.sessions).toBeUndefined();
   });
 });
+
+describe('dnevnik izmena', () => {
+  it('admin vidi poslednje izmene, ostali ne', async () => {
+    const a = await admin();
+    const u = await makeUser(uniqueEmail('u'), { municipalityId: await municipalityId('Bor') });
+    await post(a, '/api/settings/region-add', { name: 'Dnevnik ' + uniqueEmail('r').slice(0, 8) });
+    const r = await json<{ stavke: Array<{ action: string; actor_email: string }> }>(await post(a, '/api/settings/audit', {}));
+    expect(r.stavke.length).toBeGreaterThan(0);
+    expect(r.stavke.some(s => s.action === 'region-dodat' && s.actor_email === a)).toBe(true);
+    const f = await json<{ stavke: Array<{ actor_email: string }> }>(await post(a, '/api/settings/audit', { q: a }));
+    expect(f.stavke.every(s => s.actor_email === a || JSON.stringify(s).includes(a))).toBe(true);
+    expect((await post(u, '/api/settings/audit', {})).status).toBe(403);
+  });
+});

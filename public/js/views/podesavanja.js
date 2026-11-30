@@ -1,15 +1,18 @@
-// 6. Podesavanja (samo admin): regioni i opstine, plus pun izvoz baze (JSON) kao rezervna kopija.
+// 6. Podesavanja (samo admin): regioni i opstine, dnevnik izmena (kao list Log) i pun izvoz baze (JSON) kao rezervna kopija.
 // Ne mora biti lepo, mora biti bezbedno: server trazi potvrdu pre premestanja ili deaktivacije opstine sa podacima.
 import { get, post } from '../api.js';
-import { $, busy, closeModal, esc, formError, icon, openModal, toast } from '../ui.js';
+import { $, busy, closeModal, esc, fmtDate, formError, icon, openModal, toast } from '../ui.js';
 import { refreshAll } from '../app.js';
 
-let D = null, MAIN = null, Q = '';
+let D = null, MAIN = null, Q = '', A = [], AQ = '';
 
 export async function render(main) {
   MAIN = main;
   main.innerHTML = `<div class="page-head"><div><div class="eyebrow">${icon('settings')}Samo admin</div><h1>Podešavanja</h1><p class="lead">Regioni i opštine, i rezervna kopija cele baze.</p></div></div><div class="card empty">Učitavam…</div>`;
-  try { D = await get('/api/settings/list'); } catch (e) { main.innerHTML = `<div class="alert err">${esc(e.message)}</div>`; return; }
+  try {
+    D = await get('/api/settings/list');
+    A = (await post('/api/settings/audit', { q: AQ })).stavke;
+  } catch (e) { main.innerHTML = `<div class="alert err">${esc(e.message)}</div>`; return; }
   draw();
 }
 
@@ -32,11 +35,52 @@ function draw() {
       <td class="num">${o.zahteva}</td><td class="num">${o.datihLjudi}</td><td class="num">${o.korisnika}</td>
       <td>${o.active ? '<span class="chip ok">aktivna</span>' : '<span class="chip">neaktivna</span>'}</td>
       <td class="actions"><button class="btn line sm" data-act="muni-edit" data-id="${o.id}">Izmeni</button></td></tr>`).join('')}
-    </tbody></table></div><div class="ft">Ime opštine se može menjati bez straha za mapu: veza sa mapom ide preko posebnog polja.</div></section>`;
+    </tbody></table></div><div class="ft">Ime opštine se može menjati bez straha za mapu: veza sa mapom ide preko posebnog polja.</div></section>
+    ${auditSection()}`;
   MAIN.innerHTML = h;
   const qi = $('#st-q');
   qi.addEventListener('input', () => { Q = qi.value; const pos = qi.selectionStart; draw(); const n = $('#st-q'); n.focus(); n.setSelectionRange(pos, pos); });
 }
+
+// ---------- dnevnik izmena ----------
+const ACTION = {
+  'novi-zahtev': 'Novi zahtev', 'dodata-mesta': 'Dodata mesta', 'izmenjen-zahtev': 'Izmenjen zahtev', 'odvojen-deo-zahteva': 'Odvojen deo zahteva',
+  'smanjen-zahtev': 'Smanjen zahtev', 'dodata-osoba': 'Dodata osoba', 'izmena-osobe': 'Izmena osobe', 'povucena-osoba': 'Povučena osoba', kontakt: 'Kontakt',
+  prijava: 'Prijava', aktivacija: 'Postavljena lozinka', 'nova-lozinka': 'Nova lozinka (link)', 'promena-lozinke': 'Promena lozinke', 'zahtev-lozinka': 'Zahtev za novu lozinku',
+  'zahtev-pristup': 'Zahtev za pristup', 'izmena-zahteva-pristupa': 'Izmena zahteva za pristup', 'povucen-zahtev': 'Povučen zahtev za pristup', 'ponovni-zahtev': 'Ponovni zahtev za pristup',
+  'odobren-pristup': 'Odobren pristup', 'odbijen-pristup': 'Odbijen pristup', 'dodat-korisnik': 'Dodat korisnik', 'izmenjen-korisnik': 'Izmenjen korisnik',
+  'uklonjen-pristup': 'Uklonjen pristup', 'vracen-pristup': 'Vraćen pristup', 'link-lozinka': 'Link za lozinku', 'bootstrap-admin': 'Stalni admin',
+  'region-dodat': 'Dodat region', 'region-izmenjen': 'Izmenjen region', 'opstina-dodata': 'Dodata opština', 'opstina-izmenjena': 'Izmenjena opština', 'izvoz-baze': 'Izvoz baze',
+};
+
+function details(json) {
+  let d;
+  try { d = JSON.parse(json || '{}'); } catch { return ''; }
+  const parts = [];
+  for (const k of ['osoba', 'ide', 'opstina', 'broj', 'otkazano', 'ime', 'razlog', 'name']) if (d[k] != null && d[k] !== '') parts.push(String(d[k]));
+  if (d.novo && d.novo.uloga) parts.push('uloga: ' + d.novo.uloga);
+  if (d.kontaktiran !== undefined) parts.push(d.kontaktiran ? 'kontaktiran' : 'nije kontaktiran');
+  return parts.join(' · ');
+}
+
+function auditSection() {
+  return `<section class="card section" aria-labelledby="st-log"><div class="hd"><h3 id="st-log">Dnevnik izmena</h3><span class="muted small">poslednjih ${A.length}</span></div>
+    <form class="filters" id="au-form"><input class="grow" type="search" id="au-q" value="${esc(AQ)}" placeholder="Pretraži: mejl, opština, akcija, ime osobe" aria-label="Pretraži dnevnik izmena"><button class="btn line" type="submit">Traži</button></form>
+    ${A.length ? `<div class="tw"><table class="rtable"><thead><tr><th scope="col">Vreme</th><th scope="col">Ko</th><th scope="col">U ime opštine</th><th scope="col">Akcija</th><th scope="col">Detalji</th></tr></thead><tbody>
+    ${A.map(x => `<tr><td class="muted" data-label="Vreme">${esc(fmtDate(x.at))}</td><td class="r-sub">${esc(x.actor_email)}</td><td data-label="U ime opštine">${esc(x.opstina || '')}</td>
+      <td class="r-title">${esc(ACTION[x.action] || x.action)}<span class="sub">${esc(x.entity)}${x.entity_id ? ' ' + esc(x.entity_id) : ''}</span></td>
+      <td class="wrap muted r-wide${details(x.details_json) ? '' : ' r-empty'}" data-label="Detalji">${esc(details(x.details_json))}</td></tr>`).join('')}
+    </tbody></table></div>` : '<div class="empty">Nema izmena za tu pretragu.</div>'}
+    <div class="ft">U dnevniku nikad nema JMBG-a, telefona ni adrese. Ceo dnevnik je i u punom izvozu baze.</div></section>`;
+}
+
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'au-form') return;
+  e.preventDefault();
+  AQ = $('#au-q').value;
+  busy(true);
+  try { A = (await post('/api/settings/audit', { q: AQ })).stavke; draw(); } catch (x) { toast(x.message, true); } finally { busy(false); }
+});
 
 async function save(path, body, errEl) {
   busy(true);

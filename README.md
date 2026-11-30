@@ -4,6 +4,8 @@ Web aplikacija za razmenu kontrolora (ČBO, Uzorak) između opština. Opština k
 
 Radi na Cloudflare-u: **Pages** (stranice), **Pages Functions** (API i prijava) i **D1** (baza). Produkcija: https://uvoz-izvoz-cbo.pages.dev
 
+Šta je iz stare aplikacije gde u novoj, funkcija po funkcija: [docs/MAPIRANJE.md](docs/MAPIRANJE.md).
+
 Sadržaj:
 1. [Šta treba unapred](#1-šta-treba-unapred)
 2. [Baza: pravljenje, migracije, opštine](#2-baza-pravljenje-migracije-opštine)
