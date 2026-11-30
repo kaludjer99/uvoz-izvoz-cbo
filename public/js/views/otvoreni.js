@@ -1,15 +1,15 @@
 // 2. Kome trebaju ljudi: zahtevi drugih opstina sa slobodnim mestima (kao viewOtvoreni u Index.html).
 import { esc, icon, plural } from '../ui.js';
-import { CONFIG, PRI, PRI_CHIP, S, groups } from '../state.js';
+import { CONFIG, PRI, PRI_CHIP, S, groups, inRegion, regionOptions } from '../state.js';
 import { renderTab } from '../app.js';
-import { mapBlock } from '../map.js';
+import { drawMap, mapBlock, resetMapView } from '../map.js';
 
 const opts = (list, sel, empty) => `<option value="">${esc(empty)}</option>` + list.map(v => `<option value="${esc(v.id ?? v)}" ${String(v.id ?? v) === String(sel) ? 'selected' : ''}>${esc(v.name ?? v)}</option>`).join('');
 
 export function render(main) {
   const op = S.actAs, f = S.f, q = f.q.trim().toLowerCase();
   const all = groups(g => g.otvoreno > 0 && g.opstinaId !== op);
-  const gs = all.filter(g => (!S.region || String(g.regionId) === String(S.region)) && (!f.op || g.opstina === f.op)
+  const gs = all.filter(g => inRegion(g) && (!f.op || g.opstina === f.op)
       && (!f.funkcija || g.funkcija === f.funkcija) && (!f.prioritet || g.prioritet === f.prioritet)
       && (!q || (g.opstina + ' ' + g.napomena).toLowerCase().includes(q)))
     .sort((a, b) => (PRI[a.prioritet] - PRI[b.prioritet]) || (b.otvoreno - a.otvoreno));
@@ -19,7 +19,7 @@ export function render(main) {
   if (!all.length) return (main.innerHTML = h + `<div class="card empty">${icon('check')}<p><b>Trenutno nema otvorenih zahteva drugih opština.</b></p></div>`);
   let list = `<section class="card section" aria-label="Spisak zahteva sa slobodnim mestima"><div class="filters">
       ${f.op ? `<span class="chip sel">${esc(f.op)}<button data-act="clear-op" aria-label="Poništi izbor opštine ${esc(f.op)}">×</button></span>` : ''}
-      <select data-change="set-region" aria-label="Region">${opts(S.me.opstine.map(r => ({ id: r.id, name: r.name })), S.region, 'Svi regioni')}</select>
+      <select data-change="set-region" aria-label="Region">${regionOptions()}</select>
       <select data-change="set-filter" data-k="funkcija" aria-label="Funkcija">${opts(CONFIG.funkcije, f.funkcija, 'Sve funkcije')}</select>
       <select data-change="set-filter" data-k="prioritet" aria-label="Prioritet">${opts(CONFIG.prioriteti, f.prioritet, 'Svi prioriteti')}</select>
       <input class="grow" type="search" data-change="set-filter" data-k="q" value="${esc(f.q)}" placeholder="Traži opštinu ili napomenu" aria-label="Traži opštinu ili napomenu">
@@ -40,12 +40,13 @@ export function render(main) {
   }
   list += '</section>';
   main.innerHTML = h + `<div class="split"><div class="sticky">${mapBlock('map-ot', 'Gde se traže ljudi')}</div><div>${list}</div></div>`;
+  drawMap('map-ot', n => { S.f.op = S.f.op === n ? '' : n; renderTab(); }, n => S.f.op === n);
 }
 
 let qTimer = null;
 export const actions = {
   'clear-op': () => { S.f.op = ''; renderTab(); },
-  'set-region': el => { S.region = el.value; S.f.op = ''; renderTab(); },
+  'set-region': el => { S.region = el.value; S.f.op = ''; resetMapView(); renderTab(); },
   'set-filter': el => {
     const apply = () => { S.f[el.dataset.k] = el.value; renderTab(); };
     if (el.dataset.k === 'q') { clearTimeout(qTimer); qTimer = setTimeout(apply, 50); } else apply();

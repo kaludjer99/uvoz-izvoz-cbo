@@ -11,9 +11,10 @@ import * as pregled from './views/pregled.js';
 import * as podesavanja from './views/podesavanja.js';
 import * as osoba from './person.js';
 import * as izvoz from './export.js';
+import * as mapa from './map.js';
 
 const VIEWS = { zahtevi, otvoreni, ljudi, pregled, podesavanja };
-const ACTIONS = Object.assign({}, zahtevi.actions, otvoreni.actions, ljudi.actions, pregled.actions, podesavanja.actions, osoba.actions, izvoz.actions);
+const ACTIONS = Object.assign({}, zahtevi.actions, otvoreni.actions, ljudi.actions, pregled.actions, podesavanja.actions, osoba.actions, izvoz.actions, mapa.actions);
 const root = () => $('#root');
 
 // ---------- tema ----------
@@ -158,7 +159,7 @@ function chooseActAs() {
   // podrazumevani region za mapu i pregled: region nadleznosti koordinatora (prvi put po ucitavanju)
   if (!S.regionInit) {
     S.regionInit = true;
-    if (me.uloga === 'coordinator' && me.nadleznost && me.nadleznost.regioni.length) S.region = String(me.nadleznost.regioni[0].id);
+    if (me.uloga === 'coordinator' && me.nadleznost) S.region = 'N';
   }
   setActAs(S.actAs);
 }

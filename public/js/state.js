@@ -93,3 +93,33 @@ export const canGiver = dajeId => S.me.uloga === 'admin' || S.me.radimKao.some(o
 
 export const myOpName = () => (S.me.radimKao.find(o => o.id === S.actAs) || S.me.opstina || {}).name || '';
 export const regions = () => S.me.opstine.map(r => ({ id: r.id, name: r.name }));
+
+// ---------- region i nadleznost (filteri i mapa) ----------
+/** Id-jevi opstina iz nadleznosti koordinatora (N). Prazno za ostale. */
+export function scopeIds() {
+  const n = S.me && S.me.nadleznost;
+  if (!n) return new Set();
+  const rIds = new Set(n.regioni.map(r => r.id));
+  const s = new Set(n.opstine.map(o => o.id));
+  S.me.opstine.forEach(r => { if (rIds.has(r.id)) r.opstine.forEach(o => s.add(o.id)); });
+  return s;
+}
+
+/** Da li red (ili zahtev, ili opstina) ulazi u izabrani region. S.region: '' sve, 'N' moja nadleznost, ili id regiona. */
+export function inRegion(x) {
+  if (!S.region) return true;
+  if (S.region === 'N') return scopeIds().has(+x.opstinaId);
+  return String(x.regionId) === String(S.region);
+}
+
+/** <option> lista za izbor regiona (koordinator dobija i "Moja nadleznost"). */
+export function regionOptions() {
+  const o = (v, t) => `<option value="${v}" ${String(S.region) === String(v) ? 'selected' : ''}>${esc(t)}</option>`;
+  return o('', 'Svi regioni') + (S.me.nadleznost ? o('N', 'Moja nadležnost') : '') + S.me.opstine.map(r => o(r.id, r.name)).join('');
+}
+
+export function regionLabel() {
+  if (!S.region) return '';
+  if (S.region === 'N') return 'Moja nadležnost';
+  return (S.me.opstine.find(r => String(r.id) === String(S.region)) || {}).name || '';
+}

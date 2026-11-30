@@ -1,29 +1,28 @@
 // 4. Pregled i mapa: brojevi, greske koje treba ispraviti i tabela po opstinama (kao viewPregled u Index.html).
 // Izvoz: admin sve ili region; koordinator svoja nadleznost.
 import { esc, icon } from '../ui.js';
-import { S, groups, kontaktLabel, pctBar, probChips, PRI_CHIP } from '../state.js';
+import { S, groups, inRegion, kontaktLabel, pctBar, probChips, PRI_CHIP, regionLabel, regionOptions, scopeIds } from '../state.js';
 import { renderTab } from '../app.js';
 import { exportModal } from '../export.js';
-import { mapBlock } from '../map.js';
+import { drawMap, mapBlock } from '../map.js';
 
 export function render(main) {
   const gs = groups();
-  const inRegion = x => !S.region || String(x.regionId) === String(S.region);
   const byOp = {};
   for (const g of gs) {
-    const o = byOp[g.opstina] || (byOp[g.opstina] = { opstina: g.opstina, region: g.region, regionId: g.regionId, t: 0, p: 0, k: 0, c: 0, groups: [] });
+    const o = byOp[g.opstina] || (byOp[g.opstina] = { opstina: g.opstina, opstinaId: g.opstinaId, region: g.region, regionId: g.regionId, t: 0, p: 0, k: 0, c: 0, groups: [] });
     o.t += g.trazeno; o.p += g.popunjeno; o.k += g.kompletno; o.c += g.kontaktirano; o.groups.push(g);
   }
   const list = Object.values(byOp).filter(inRegion).sort((a, b) => (b.t - b.p) - (a.t - a.p) || a.opstina.localeCompare(b.opstina, 'sr'));
   const tot = list.reduce((a, o) => (a.t += o.t, a.p += o.p, a.k += o.k, a.c += o.c, a), { t: 0, p: 0, k: 0, c: 0 });
   const probs = S.rows.filter(r => r.status === 'Popunjen' && r._p.some(p => p[1] === 'bad') && inRegion(r));
-  const regName = S.region ? (S.me.opstine.find(r => String(r.id) === String(S.region)) || {}).name : '';
+  const regName = regionLabel();
   const isAdmin = S.me.uloga === 'admin', isKoord = S.me.uloga === 'coordinator';
 
-  let h = `<div class="page-head"><div><div class="eyebrow">${icon('map')}${regName ? 'Region ' + esc(regName) : 'Cela mreža'}</div><h1>Pregled</h1>
+  let h = `<div class="page-head"><div><div class="eyebrow">${icon('map')}${regName ? esc(regName) : 'Cela mreža'}</div><h1>Pregled</h1>
       <p class="lead">Klikni opštinu u tabeli da vidiš ko je dodeljen.</p></div>
     <div class="actions">
-      <label class="sr-only" for="pr-reg">Region</label><select id="pr-reg" data-change="set-region" style="width:auto">${'<option value="">Svi regioni</option>' + S.me.opstine.map(r => `<option value="${r.id}" ${String(r.id) === String(S.region) ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
+      <label class="sr-only" for="pr-reg">Region</label><select id="pr-reg" data-change="set-region" style="width:auto">${regionOptions()}</select>
       ${isAdmin ? `<button class="btn line" data-act="export-all">${icon('download')}Izvezi ${S.region ? 'region' : 'sve'}</button>` : ''}
       ${isKoord ? `<button class="btn line" data-act="export-scope">${icon('download')}Izvezi nadležnost</button>` : ''}
     </div></div>`;
@@ -60,25 +59,22 @@ export function render(main) {
     right += '</tbody></table></div></section>';
   }
   main.innerHTML = h + `<div class="split"><div class="sticky">${mapBlock('map-pr', 'Mapa')}</div><div style="display:flex;flex-direction:column;gap:20px">${right}</div></div>`;
+  drawMap('map-pr', n => {
+    S.pregledOpen[n] = !S.pregledOpen[n];
+    renderTab();
+    const r = document.querySelector(`tr[data-op="${CSS.escape(n)}"]`);
+    if (r && S.pregledOpen[n]) r.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, n => !!S.pregledOpen[n]);
 }
 
-/** Opstine iz nadleznosti koordinatora (za izvoz). */
-function scopeNames() {
-  const n = S.me.nadleznost;
-  if (!n) return new Set();
-  const rIds = new Set(n.regioni.map(r => r.id));
-  const s = new Set(n.opstine.map(o => o.name));
-  S.me.opstine.forEach(r => { if (rIds.has(r.id)) r.opstine.forEach(o => s.add(o.name)); });
-  return s;
-}
 
 export const actions = {
   'toggle-op': el => { const n = el.dataset.op; S.pregledOpen[n] = !S.pregledOpen[n]; renderTab(); },
   'export-all': () => {
-    const reg = S.region ? (S.me.opstine.find(r => String(r.id) === String(S.region)) || {}).name : '';
-    exportModal(S.rows.filter(r => !S.region || String(r.regionId) === String(S.region)), reg ? 'region ' + reg : 'cela mreža');
+    const reg = regionLabel();
+    exportModal(S.rows.filter(inRegion), reg || 'cela mreža');
   },
-  'export-scope': () => { const s = scopeNames(); exportModal(S.rows.filter(r => s.has(r.opstina)), 'nadležnost'); },
+  'export-scope': () => { const s = scopeIds(); exportModal(S.rows.filter(r => s.has(+r.opstinaId)), 'nadležnost'); },
 };
 
 // Enter na redu opstine radi isto kao klik (rad tastaturom)

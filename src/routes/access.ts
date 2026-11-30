@@ -21,11 +21,11 @@ export const access = new Router<AppEnv>();
 /** Spisak opstina za formu (javno: nije licni podatak). */
 export async function opstineList(db: D1Database) {
   const ms = await activeMunicipalities(db);
-  const regions: Array<{ id: number; name: string; opstine: Array<{ id: number; name: string }> }> = [];
+  const regions: Array<{ id: number; name: string; opstine: Array<{ id: number; name: string; map: string | null }> }> = [];
   for (const m of ms) {
     let r = regions.find(x => x.id === m.region_id);
     if (!r) regions.push(r = { id: m.region_id, name: m.region, opstine: [] });
-    r.opstine.push({ id: m.id, name: m.name });
+    r.opstine.push({ id: m.id, name: m.name, map: m.map_name ?? null });
   }
   return regions;
 }

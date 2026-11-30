@@ -25,7 +25,7 @@ export function cleanRole(v: unknown): Role {
   return r;
 }
 
-export interface MunicipalityRow { id: number; name: string; region_id: number; region: string; active: number }
+export interface MunicipalityRow { id: number; name: string; region_id: number; region: string; active: number; map_name?: string | null }
 
 export async function municipality(db: D1Database, id: unknown): Promise<MunicipalityRow> {
   const n = Number(id);
@@ -37,7 +37,7 @@ export async function municipality(db: D1Database, id: unknown): Promise<Municip
 }
 
 export async function activeMunicipalities(db: D1Database): Promise<MunicipalityRow[]> {
-  const { results } = await db.prepare(`SELECT m.id, m.name, m.region_id, r.name AS region, m.active FROM municipalities m
+  const { results } = await db.prepare(`SELECT m.id, m.name, m.region_id, r.name AS region, m.active, m.map_name FROM municipalities m
     JOIN regions r ON r.id = m.region_id WHERE m.active = 1 AND r.active = 1 ORDER BY r.sort, m.sort, m.name`).all<MunicipalityRow>();
   return results;
 }
