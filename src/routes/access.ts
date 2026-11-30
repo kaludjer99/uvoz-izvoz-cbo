@@ -1,6 +1,6 @@
 // Zahtev za pristup iz ugla korisnika: samoregistracija, izmena, povlacenje, novi zahtev posle odbijanja ili uklanjanja.
 // Statusi: (nema) → pending (sam), pending → (nema) (povuce), rejected/disabled → pending (novi zahtev).
-import { Hono } from 'hono';
+import { Router } from '../lib/router';
 import type { AppEnv } from '../types';
 import { readJson } from '../types';
 import { requireLogin, type AuthUser } from '../authz/context';
@@ -16,7 +16,7 @@ const DAY = 864e5;
 const PER_EMAIL_DAY = 3;
 const PER_IP_DAY = 10;
 
-export const access = new Hono<AppEnv>();
+export const access = new Router<AppEnv>();
 
 /** Spisak opstina za formu (javno: nije licni podatak). */
 export async function opstineList(db: D1Database) {

@@ -1,6 +1,6 @@
 // API aplikacija (Hono). Na Pages je pokrece functions/api/[[route]].ts, a testovi je zovu direktno.
 // Svaki zahtev: bezbedno okruzenje → Origin → korisnik iz sesije → ruta (status, uloga, validacija, upis, audit).
-import { Hono } from 'hono';
+import { Router } from './lib/router';
 import type { AppEnv } from './types';
 import { envFailure, originProblem, withSecurityHeaders } from './guard';
 import { loadUser } from './authz/context';
@@ -10,7 +10,7 @@ import { me } from './routes/me';
 import { access, opstineList } from './routes/access';
 import { accessAdmin } from './routes/admin-users';
 
-const app = new Hono<AppEnv>().basePath('/api');
+const app = new Router<AppEnv>().basePath('/api');
 
 app.use('*', async (c, next) => {
   const bad = envFailure(c.env);
@@ -19,7 +19,7 @@ app.use('*', async (c, next) => {
   if (o) return withSecurityHeaders(Response.json({ error: o }, { status: 403 }), true);
   c.set('user', await loadUser(c.env, c.req.raw));
   await next();
-  c.res = withSecurityHeaders(c.res, true);
+  if (c.res) c.res = withSecurityHeaders(c.res, true);
 });
 
 app.route('/auth', auth);

@@ -1,12 +1,12 @@
 // GET /api/me: ko sam, u kom sam statusu i sta smem. Radi za svaki status (i za one koji jos nemaju pristup).
-import { Hono } from 'hono';
+import { Router } from '../lib/router';
 import type { AppEnv } from '../types';
 import { requireLogin } from '../authz/context';
 import { actorOf, canDecideFor, canSeeAccessPanel } from '../authz/policy';
 import { activeMunicipalities } from '../lib/validate';
 import { opstineList } from './access';
 
-export const me = new Hono<AppEnv>();
+export const me = new Router<AppEnv>();
 
 me.get('/', async c => {
   const u = requireLogin(c.get('user'));

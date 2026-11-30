@@ -1,6 +1,6 @@
 // Prijava, odjava, zaboravljena lozinka i postavljanje lozinke iz pozivnog linka.
 // Isti tok kao u mapa-trenera (functions/api/auth/*), sa istim ogranicenjima pokusaja.
-import { Hono } from 'hono';
+import { Router } from '../lib/router';
 import type { AppEnv } from '../types';
 import { readJson } from '../types';
 import { checkPassword, DUMMY_HASH, hashPassword, verifyPassword } from '../auth/password';
@@ -14,7 +14,7 @@ const MIN15 = 15 * 60e3;
 const WRONG = 'Pogrešan mejl ili lozinka.';
 const BAD_LINK = 'Link nije važeći ili je istekao. Zatraži novi od administratora ili koordinatora.';
 
-export const auth = new Hono<AppEnv>();
+export const auth = new Router<AppEnv>();
 
 auth.post('/login', async c => {
   const b = await readJson(c);

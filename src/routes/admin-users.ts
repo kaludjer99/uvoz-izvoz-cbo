@@ -1,6 +1,6 @@
 // Kartica Pristup: zahtevi na cekanju, korisnici, dodavanje (pojedinacno i masovno), linkovi za lozinku.
 // Admin sve; koordinator samo u svojoj nadleznosti N i samo nad obicnim korisnicima (vidi src/authz/policy.ts).
-import { Hono } from 'hono';
+import { Router } from '../lib/router';
 import type { AppEnv, Ctx } from '../types';
 import { readJson } from '../types';
 import { requireActive, type Role } from '../authz/context';
@@ -15,7 +15,7 @@ import { bootstrapAdmins, coordinatorCanApprove } from '../env';
 import { MAX } from '../../public/shared/config.js';
 import { findMunicipality } from '../../public/shared/text.js';
 
-export const accessAdmin = new Hono<AppEnv>();
+export const accessAdmin = new Router<AppEnv>();
 
 interface Target { email: string; name: string; role: Role; status: string; municipality_id: number | null; password_hash: string }
 

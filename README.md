@@ -20,6 +20,14 @@ npm run dev               # http://localhost:8788
 - Sa `DEV_AUTH_EMAIL` u `.dev.vars` prijava se preskače i radiš kao taj nalog. Radi **samo** uz `ENVIRONMENT=development` i samo na `localhost`-u. Ako se `DEV_AUTH_EMAIL` pojavi u bilo kom drugom okruženju, server odbija sve zahteve.
 - Za pravu prijavu zakomentariši `DEV_AUTH_EMAIL` i napravi link za lozinku: `npm run pozivnica -- admin@primer.rs --admin`.
 
+## Cloudflare (produkcija)
+
+- Pages projekat `uvoz-izvoz-cbo` je povezan sa GitHub repoom: svaki push na `main` je nova produkcija (https://uvoz-izvoz-cbo.pages.dev), ostale grane su pregledne adrese.
+- Baze: `uvoz-izvoz-cbo` (produkcija) i `uvoz-izvoz-cbo-preview` (pregledne grane). Nove migracije: `npm run db:remote` i `npm run db:preview`.
+- Tajna `BOOTSTRAP_ADMINS` (stalni admini, zarezom odvojeni): `npx wrangler pages secret put BOOTSTRAP_ADMINS --project-name uvoz-izvoz-cbo` (i `--env preview`).
+- Link za lozinku prvog admina: `npm run pozivnica -- mejl@primer.rs --remote --admin`.
+- API nema npm zavisnosti u radu (sopstveni mali ruter u `src/lib/router.ts`), pa Pages ne treba build komandu.
+
 ## Testovi
 
 ```

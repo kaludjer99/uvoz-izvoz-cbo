@@ -1,4 +1,4 @@
-import type { Context } from 'hono';
+import type { Context } from './lib/router';
 import type { Env } from './env';
 import type { AuthUser } from './authz/context';
 import { fail } from './lib/errors';
