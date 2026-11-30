@@ -11,7 +11,8 @@ import { audit } from '../lib/audit';
 import { activeMunicipalities, cleanName, cleanNote, cleanRole, municipality } from '../lib/validate';
 import { EMAIL_RE, normEmail, nowIso, randomToken, sha256 } from '../lib/util';
 import { fail } from '../lib/errors';
-import { bootstrapAdmins, coordinatorCanApprove } from '../env';
+import { bootstrapAdmins } from '../env';
+import { getSettings } from '../lib/settings';
 import { MAX } from '../../public/shared/config.js';
 import { findMunicipality } from '../../public/shared/text.js';
 
@@ -67,6 +68,7 @@ async function invitation(c: Ctx, email: string, hasPassword: boolean, by: strin
 accessAdmin.get('/list', async c => {
   const a = await panelActor(c);
   const db = c.env.DB;
+  const canApprove = (await getSettings(db, c.env)).koordinatorOdobrava;
   const admin = a.user.role === 'admin';
   const visible = (mid: number | null) => admin || (mid != null && a.scope.managed.has(mid));
 
@@ -96,7 +98,7 @@ accessAdmin.get('/list', async c => {
     ranijeOdbijen: rej.get(u.email)?.at ?? null, ranijeUklonjen: rem.get(u.email)?.at ?? null,
     nadleznost: u.role === 'coordinator' ? scopeOf(u.email) : null,
     moze: {
-      odluka: u.status === 'pending' && canDecideFor(c.env, a, u.municipality_id),
+      odluka: u.status === 'pending' && canDecideFor(canApprove, a, u.municipality_id),
       izmena: canManage(a, u),
       ukloni: u.status === 'active' && canManage(a, u) && u.email !== a.user.email && !boot.includes(u.email),
       vrati: admin && (u.status === 'disabled' || u.status === 'rejected'),
@@ -107,7 +109,7 @@ accessAdmin.get('/list', async c => {
   return c.json({
     ja: a.user.email,
     uloga: a.user.role,
-    koordinatorOdobrava: coordinatorCanApprove(c.env),
+    koordinatorOdobrava: canApprove,
     korisnici: list,
     zahteviLozinke: resets.filter(r => visible(r.municipality_id) && canManage(a, r)).map(r => ({ email: r.email, ime: r.name, kada: r.at })),
     istorija: history.filter(h => visible(h.municipality_id)),
@@ -122,7 +124,7 @@ accessAdmin.post('/approve', async c => {
   const b = await readJson(c);
   const t = await requireTarget(db, b.email);
   if (t.status !== 'pending') fail(409, 'Ovaj zahtev više nije na čekanju. Osveži stranicu.');
-  if (!canDecideFor(c.env, a, t.municipality_id)) fail(403, 'Nemaš pravo da odlučuješ o ovom zahtevu.');
+  if (!canDecideFor((await getSettings(db, c.env)).koordinatorOdobrava, a, t.municipality_id)) fail(403, 'Nemaš pravo da odlučuješ o ovom zahtevu.');
   const ime = cleanName(b.ime ?? t.name);
   const m = await municipality(db, b.opstinaId ?? t.municipality_id);
   const role = cleanRole(b.uloga);
@@ -149,7 +151,7 @@ accessAdmin.post('/reject', async c => {
   const b = await readJson(c);
   const t = await requireTarget(db, b.email);
   if (t.status !== 'pending') fail(409, 'Ovaj zahtev više nije na čekanju. Osveži stranicu.');
-  if (!canDecideFor(c.env, a, t.municipality_id)) fail(403, 'Nemaš pravo da odlučuješ o ovom zahtevu.');
+  if (!canDecideFor((await getSettings(db, c.env)).koordinatorOdobrava, a, t.municipality_id)) fail(403, 'Nemaš pravo da odlučuješ o ovom zahtevu.');
   const razlog = cleanNote(b.razlog, MAX.razlog);
   const now = nowIso();
   await db.batch([
@@ -171,11 +173,12 @@ accessAdmin.post('/bulk-approve', async c => {
   const emails = [...new Set((Array.isArray(b.emails) ? b.emails : []).map(normEmail))].slice(0, 300);
   if (!emails.length) fail(400, 'Izaberi bar jedan zahtev.');
   const now = nowIso();
+  const canApprove = (await getSettings(db, c.env)).koordinatorOdobrava;
   const stmts: D1PreparedStatement[] = [];
   let ok = 0, skip = 0;
   for (const email of emails) {
     const t = await target(db, email);
-    if (!t || t.status !== 'pending' || !t.municipality_id || !canDecideFor(c.env, a, t.municipality_id)) { skip++; continue; }
+    if (!t || t.status !== 'pending' || !t.municipality_id || !canDecideFor(canApprove, a, t.municipality_id)) { skip++; continue; }
     ok++;
     stmts.push(
       db.prepare(`UPDATE users SET status = 'active', role = 'user', reject_reason = '', decided_by = ?, decided_at = ? WHERE email = ? AND status = 'pending'`)

@@ -10,6 +10,7 @@ import { cleanCount, cleanPerson, cleanRequest, type Person } from '../lib/perso
 import { MAX } from '../../public/shared/config.js';
 import { nowIso, shortId } from '../lib/util';
 import { fail } from '../lib/errors';
+import { getSettings } from '../lib/settings';
 
 export const requests = new Router<AppEnv>();
 export const slots = new Router<AppEnv>();
@@ -104,7 +105,8 @@ requests.post('/create', async c => {
   const a = await actor(c);
   const db = c.env.DB;
   const b = await readJson(c);
-  const broj = cleanCount(b.broj);
+  const cs = await getSettings(db, c.env);
+  const broj = cleanCount(b.broj, cs.maxMesta);
   const now = nowIso();
   const stmts: D1PreparedStatement[] = [];
   let reqId: string, startSeq = 1, opstina: string, munId: number;
@@ -117,7 +119,7 @@ requests.post('/create', async c => {
     stmts.push(db.prepare('UPDATE requests SET updated_by = ?, updated_at = ? WHERE id = ?').bind(a.user.email, now, reqId));
   } else {
     munId = resolveActAs(a, c.req.header('X-Act-As'));
-    const q = cleanRequest(b);
+    const q = cleanRequest(b, cs);
     reqId = shortId();
     opstina = (await db.prepare('SELECT name FROM municipalities WHERE id = ?').bind(munId).first<{ name: string }>())!.name;
     stmts.push(db.prepare(`INSERT INTO requests (id, municipality_id, function, priority, voting, note, created_by, created_at, updated_by, updated_at)
@@ -139,7 +141,7 @@ requests.post('/update', async c => {
   const b = await readJson(c);
   const r = await loadRequest(db, b.id);
   if (!canRequester(a, r.municipality_id)) fail(403, 'Možeš da menjaš samo zahteve svoje opštine.');
-  const q = cleanRequest(b);
+  const q = cleanRequest(b, await getSettings(db, c.env));
   const { results: live } = await db.prepare("SELECT id, status FROM slots WHERE request_id = ? AND status <> 'Otkazan' ORDER BY seq").bind(r.id).all<{ id: string; status: string }>();
   if (!live.length) fail(404, 'Zahtev nije pronađen.');
   const n = Math.max(0, parseInt(String(b.n ?? 0), 10) || 0);
@@ -203,7 +205,7 @@ slots.post('/fill', async c => {
   const giver = resolveActAs(a, c.req.header('X-Act-As'));
   const r = await loadRequest(db, b.requestId);
   if (r.municipality_id === giver && a.user.role !== 'admin') fail(400, 'Ne možeš da popuniš zahtev sopstvene opštine.');
-  const p = cleanPerson(b.osoba);
+  const p = cleanPerson(b.osoba, await getSettings(db, c.env));
   if (p.jmbg && (await jmbgOwner(db, p.jmbg, null))) await failDuplicate(db, p.jmbg, null);
   const now = nowIso();
   let row: { id: string } | null = null;
@@ -228,7 +230,7 @@ slots.post('/update-person', async c => {
   const b = await readJson(c);
   const s = await loadSlot(db, b.id);
   if (!canGiver(a, s.giver_municipality_id)) fail(403, 'Podatke menja opština koja je dala osobu.');
-  const p = cleanPerson(b.osoba);
+  const p = cleanPerson(b.osoba, await getSettings(db, c.env));
   if (p.jmbg && (await jmbgOwner(db, p.jmbg, s.id))) await failDuplicate(db, p.jmbg, s.id);
   const now = nowIso();
   try {

@@ -111,6 +111,18 @@ $('invite').addEventListener('submit', async e => {
   } catch (x) { err($('iErr'), x.message); } finally { busy(f, false); }
 });
 
+// Prijem zahteva za pristup moze biti zatvoren (Podesavanja → Pravila): tada se dugme sakriva.
+async function checkOpen() {
+  try {
+    const r = await get('/api/opstine');
+    if (r.prijemOtvoren === false) {
+      document.querySelectorAll('.auth-sep, [data-go="register"]').forEach(el => { el.hidden = true; });
+      $('register').innerHTML = '<div><h1>Prijem zahteva je zatvoren</h1><p class="muted">Novi nalozi se trenutno dodaju samo ručno. Javi se koordinatoru svoje opštine.</p></div><a class="btn line auth-btn" href="/prijava" data-go="login">Nazad na prijavu</a>';
+    }
+  } catch { /* ako ne uspe, dugme ostaje; server ionako odbija zahtev */ }
+}
+checkOpen();
+
 async function start() {
   const m = location.hash.match(/^#poziv=([\w-]{20,100})$/);
   if (m) {

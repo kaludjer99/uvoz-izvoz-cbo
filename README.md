@@ -56,7 +56,12 @@ Aplikacija koristi dve D1 baze: jednu za produkciju i jednu za pregledne grane (
    ```
    Isto se pokreće i kad kasnije stigne nova migracija (nova datoteka u `migrations/`).
 
-Opštine i regioni se posle menjaju u aplikaciji: **Podešavanja** (samo admin).
+Posle se sve menja u aplikaciji, **Podešavanja** (samo admin):
+- **Pravila:** prijem novih zahteva za pristup (otvoren ili zatvoren), da li koordinatori odobravaju zahteve, najveći broj mesta u jednom zahtevu.
+- **Liste vrednosti:** funkcije, mogućnosti glasanja, nivoi obuke. Preimenovanje menja i postojeće podatke; uklonjena vrednost ostaje u starim podacima. Prioriteti su fiksni.
+- **Regioni i opštine:** dodavanje, preimenovanje, premeštanje, deaktivacija i veza sa mapom ("Ime na mapi").
+- **Dnevnik izmena:** ko je šta menjao, sa pretragom.
+- **Rezervna kopija:** pun izvoz baze (JSON).
 
 ## 3. Prijava: kako radi i kako se podešava
 
@@ -78,7 +83,7 @@ Na novom domenu ne treba ništa posebno podešavati: prijava radi na svakoj adre
 |---|---|---|
 | `BOOTSTRAP_ADMINS` | tajna (produkcija i preview) | Mejlovi (zarezom odvojeni) koji su **uvek** aktivni admini. Ne mogu se ukloniti ni degradirati iz aplikacije. |
 | `ENVIRONMENT` | `wrangler.toml` | `production`, `preview` ili `development` (lokalno). |
-| `COORDINATOR_CAN_APPROVE` | `wrangler.toml` | `true` ili `false`: da li koordinatori smeju da odobravaju zahteve za pristup. |
+| `COORDINATOR_CAN_APPROVE` | `wrangler.toml` | Početna vrednost pravila "Koordinatori odobravaju". Posle se menja u aplikaciji (Podešavanja → Pravila). |
 | `WRITE_LIMIT_PER_MIN` | opciono | Najviše izmena u minuti po korisniku (podrazumevano 120). |
 | `DEV_AUTH_EMAIL` | samo `.dev.vars` lokalno | Preskače prijavu. Ako se pojavi bilo gde osim lokalnog razvoja, server odbija sve zahteve. |
 

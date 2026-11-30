@@ -12,6 +12,7 @@ import { access, opstineList } from './routes/access';
 import { accessAdmin } from './routes/admin-users';
 import { requests, slots, state } from './routes/requests';
 import { backup, settings } from './routes/settings';
+import { getSettings } from './lib/settings';
 
 const app = new Router<AppEnv>().basePath('/api');
 
@@ -49,7 +50,7 @@ app.route('/settings', settings);
 app.route('/backup', backup);
 
 // Spisak opstina za formu zahteva za pristup (javno: nije licni podatak).
-app.get('/opstine', async c => c.json({ regioni: await opstineList(c.env.DB) }));
+app.get('/opstine', async c => c.json({ regioni: await opstineList(c.env.DB), prijemOtvoren: (await getSettings(c.env.DB, c.env)).prijemOtvoren }));
 
 app.notFound(c => c.json({ error: 'Nepostojeća adresa.' }, 404));
 

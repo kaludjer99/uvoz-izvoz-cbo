@@ -10,7 +10,7 @@ Oznake: **isto** = isto ponašanje, **zamenjeno** = isti cilj, drugačiji mehani
 
 | Staro | Šta radi | Novo | Napomena |
 |---|---|---|---|
-| `CONFIG.funkcije, prioriteti, glasanje, obuka, maxMestaPoZahtevu` | liste vrednosti | `public/shared/config.js` (`CONFIG`) | isto; jedan fajl za server i pregledač |
+| `CONFIG.funkcije, prioriteti, glasanje, obuka, maxMestaPoZahtevu` | liste vrednosti | podrazumevano `public/shared/config.js`; menja se u aplikaciji: Podešavanja → Liste vrednosti i Pravila (`src/lib/settings.ts`, tabela `app_settings`) | prošireno (stara aplikacija: izmena koda) |
 | `CONFIG.minGodina` | 18 godina | `checkJmbg` u `public/shared/validators.js` | isto (u staroj aplikaciji je i bila upisana u `checkJmbg`) |
 | `CONFIG.formaZaPristup, tabelaZaPristup, listZahtevaPristupa` | Google forma i "Request access" | zahtev za pristup u aplikaciji (`/api/access/register`, ekran "Zatraži pristup") | zamenjeno |
 | `TZ` | vremenska zona | vremena se čuvaju u UTC, prikazuju u lokalnom vremenu pregledača (`fmtDate` u `public/js/ui.js`) | zamenjeno |

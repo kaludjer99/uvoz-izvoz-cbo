@@ -8,6 +8,7 @@ import { requireAdmin } from '../authz/context';
 import { audit } from '../lib/audit';
 import { text, nowIso } from '../lib/util';
 import { fail } from '../lib/errors';
+import { getSettings, LIST_KEYS, type ListKey } from '../lib/settings';
 
 export const settings = new Router<AppEnv>();
 export const backup = new Router<AppEnv>();
@@ -101,6 +102,7 @@ settings.post('/municipality-update', async c => {
   const name = b.name !== undefined ? cleanTitle(b.name, 'opštine') : m!.name;
   const regionId = b.regionId !== undefined ? Number(b.regionId) : m!.region_id;
   const active = b.active !== undefined ? (b.active ? 1 : 0) : m!.active;
+  const mapName = b.mapName !== undefined ? (text(b.mapName, 80) || null) : m!.map_name;
   if (regionId !== m!.region_id && !(await db.prepare('SELECT 1 FROM regions WHERE id = ?').bind(regionId).first())) fail(400, 'Izaberi region.');
   // Premestanje ili deaktivacija opstine koja ima podatke: potrebna potvrda.
   if ((regionId !== m!.region_id || (!active && m!.active)) && !b.potvrda) {
@@ -119,9 +121,9 @@ settings.post('/municipality-update', async c => {
   }
   try {
     await db.batch([
-      db.prepare('UPDATE municipalities SET name = ?, region_id = ?, active = ? WHERE id = ?').bind(name, regionId, active, m!.id),
+      db.prepare('UPDATE municipalities SET name = ?, region_id = ?, active = ?, map_name = ? WHERE id = ?').bind(name, regionId, active, mapName, m!.id),
       audit(db, { actor: u.email, action: 'opstina-izmenjena', entity: 'municipality', entityId: m!.id,
-        details: { staro: { name: m!.name, region: m!.region_id, active: m!.active }, novo: { name, region: regionId, active } } }),
+        details: { staro: { name: m!.name, region: m!.region_id, active: m!.active, mapa: m!.map_name }, novo: { name, region: regionId, active, mapa: mapName } } }),
     ]);
   } catch (e) { if (isUnique(e)) fail(409, 'Opština sa tim imenom već postoji.'); throw e; }
   return c.json({ ok: true, msg: 'Opština je sačuvana.' });
@@ -162,4 +164,88 @@ backup.get('/', async c => {
   const res = c.json(data);
   res.headers.set('Content-Disposition', `attachment; filename="uvoz-izvoz-kontrolora-${data.napravljeno.slice(0, 10)}.json"`);
   return res;
+});
+
+// ===================== Pravila i liste vrednosti =====================
+
+const LIST_DATA: Record<ListKey, { sql: string; update: string }> = {
+  funkcije: { sql: 'SELECT function AS v, COUNT(*) AS n FROM requests GROUP BY function', update: 'UPDATE requests SET function = ? WHERE function = ?' },
+  glasanje: { sql: 'SELECT voting AS v, COUNT(*) AS n FROM requests GROUP BY voting', update: 'UPDATE requests SET voting = ? WHERE voting = ?' },
+  obuka: { sql: "SELECT training AS v, COUNT(*) AS n FROM slots WHERE status <> 'Otkazan' AND training IS NOT NULL AND training <> '' GROUP BY training", update: 'UPDATE slots SET training = ? WHERE training = ?' },
+};
+
+const saveSetting = (db: D1Database, key: string, value: unknown, by: string) =>
+  db.prepare(`INSERT INTO app_settings (key, value, updated_by, updated_at) VALUES (?, ?, ?, ?)
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`)
+    .bind(key, JSON.stringify(value), by, nowIso());
+
+settings.get('/app', async c => {
+  admin(c);
+  const db = c.env.DB;
+  const s = await getSettings(db, c.env);
+  const liste: Record<string, Array<{ v: string; n: number }>> = {};
+  const vanListe: Record<string, Array<{ v: string; n: number }>> = {};
+  for (const k of LIST_KEYS) {
+    const { results } = await db.prepare(LIST_DATA[k].sql).all<{ v: string; n: number }>();
+    const used = new Map(results.map(r => [r.v, r.n]));
+    liste[k] = s[k].map(v => ({ v, n: used.get(v) ?? 0 }));
+    vanListe[k] = results.filter(r => r.v && !s[k].includes(r.v));
+  }
+  const { results: izmene } = await db.prepare('SELECT key, updated_by, updated_at FROM app_settings').all();
+  return c.json({
+    pravila: { koordinatorOdobrava: s.koordinatorOdobrava, maxMesta: s.maxMesta, prijemOtvoren: s.prijemOtvoren },
+    liste, vanListe, prioriteti: s.prioriteti, izmene,
+  });
+});
+
+settings.post('/rules', async c => {
+  const u = admin(c);
+  const db = c.env.DB;
+  const b = await readJson(c);
+  const old = await getSettings(db, c.env);
+  const stmts: D1PreparedStatement[] = [];
+  const novo: Record<string, unknown> = {};
+  if (b.koordinatorOdobrava !== undefined) { novo.koordinatorOdobrava = !!b.koordinatorOdobrava; }
+  if (b.prijemOtvoren !== undefined) { novo.prijemOtvoren = !!b.prijemOtvoren; }
+  if (b.maxMesta !== undefined) {
+    const n = Number(b.maxMesta);
+    if (!Number.isInteger(n) || n < 1 || n > 1000) fail(400, 'Najveći broj mesta mora biti ceo broj od 1 do 1000.');
+    novo.maxMesta = n;
+  }
+  if (!Object.keys(novo).length) fail(400, 'Nema izmena.');
+  for (const [k, v] of Object.entries(novo)) stmts.push(saveSetting(db, k, v, u.email));
+  const staro = Object.fromEntries(Object.keys(novo).map(k => [k, (old as unknown as Record<string, unknown>)[k]]));
+  stmts.push(audit(db, { actor: u.email, action: 'pravila-izmenjena', entity: 'settings', entityId: Object.keys(novo).join(','), details: { staro, novo } }));
+  await db.batch(stmts);
+  return c.json({ ok: true, msg: 'Pravila su sačuvana.' });
+});
+
+// Lista vrednosti: nova lista + preimenovanja (staro -> novo), koja se primenjuju i na postojece podatke.
+settings.post('/list', async c => {
+  const u = admin(c);
+  const db = c.env.DB;
+  const b = await readJson(c);
+  const key = String(b.kljuc) as ListKey;
+  if (!(LIST_KEYS as readonly string[]).includes(key)) fail(400, 'Nepoznata lista.');
+  const raw = Array.isArray(b.vrednosti) ? b.vrednosti : [];
+  const vals = raw.map(v => String(v ?? '').replace(/[\t\r\n]+/g, ' ').trim()).filter(Boolean);
+  if (!vals.length) fail(400, 'Lista mora imati bar jednu vrednost.');
+  if (vals.length > 20) fail(400, 'Najviše 20 vrednosti u listi.');
+  if (vals.some(v => v.length > 40)) fail(400, 'Vrednost je predugačka (najviše 40 znakova).');
+  const low = vals.map(v => v.toLowerCase());
+  if (new Set(low).size !== low.length) fail(400, 'Vrednosti u listi se ponavljaju.');
+  const old = (await getSettings(db, c.env))[key];
+  const ren = (b.preimenuj && typeof b.preimenuj === 'object' ? b.preimenuj : {}) as Record<string, unknown>;
+  const stmts: D1PreparedStatement[] = [];
+  const renamed: Record<string, string> = {};
+  for (const [from, toRaw] of Object.entries(ren)) {
+    const to = String(toRaw ?? '').trim();
+    if (!old.includes(from)) fail(400, `Vrednost "${from}" nije u listi.`);
+    if (!vals.includes(to)) fail(400, `Nova vrednost "${to}" nije u listi.`);
+    if (from !== to) { stmts.push(db.prepare(LIST_DATA[key].update).bind(to, from)); renamed[from] = to; }
+  }
+  stmts.push(saveSetting(db, key, vals, u.email));
+  stmts.push(audit(db, { actor: u.email, action: 'lista-izmenjena', entity: 'settings', entityId: key, details: { staro: old, novo: vals, preimenovano: renamed } }));
+  await db.batch(stmts);
+  return c.json({ ok: true, msg: 'Lista je sačuvana.' + (Object.keys(renamed).length ? ' Preimenovanja su primenjena i na postojeće podatke.' : '') });
 });

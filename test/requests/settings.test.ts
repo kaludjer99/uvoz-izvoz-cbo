@@ -76,3 +76,55 @@ describe('dnevnik izmena', () => {
     expect((await post(u, '/api/settings/audit', {})).status).toBe(403);
   });
 });
+
+describe('pravila i liste vrednosti', () => {
+  const REQ = { funkcija: 'ČBO', prioritet: 'Visok', glasanje: 'Glasaju pa putuju', broj: 1 };
+  const reset = () => testEnv.DB.prepare('DELETE FROM app_settings').run();
+
+  it('najveći broj mesta, prijem zahteva i odobravanje koordinatora se podešavaju', async () => {
+    const a = await admin();
+    try {
+      const bor = await makeUser(uniqueEmail('u'), { municipalityId: await municipalityId('Bor') });
+      expect((await post(a, '/api/settings/rules', { maxMesta: 0 })).status).toBe(400);
+      expect((await post(a, '/api/settings/rules', { maxMesta: 5, prijemOtvoren: false, koordinatorOdobrava: false })).status).toBe(200);
+      expect((await post(bor, '/api/requests/create', { ...REQ, broj: 6 })).status).toBe(400);
+      expect((await post(bor, '/api/requests/create', { ...REQ, broj: 5 })).status).toBe(200);
+      const me = await json<{ config: { maxMestaPoZahtevu: number } }>(await call('/api/me', asUser(bor)));
+      expect(me.config.maxMestaPoZahtevu).toBe(5);
+      // prijem zatvoren
+      expect((await json<{ prijemOtvoren: boolean }>(await call('/api/opstine'))).prijemOtvoren).toBe(false);
+      const reg = await call('/api/access/register', { body: { email: uniqueEmail('n'), lozinka: 'lozinka za test', ime: 'X', opstinaId: await municipalityId('Bor') } });
+      expect(reg.status).toBe(403);
+      // koordinator ne odobrava
+      const k = await makeUser(uniqueEmail('k'), { role: 'coordinator', municipalityId: await municipalityId('Bor') });
+      await testEnv.DB.prepare('INSERT INTO user_scopes (email, region_id) VALUES (?, ?)').bind(k, await rid('Istok')).run();
+      const p = await makeUser(uniqueEmail('p'), { status: 'pending', municipalityId: await municipalityId('Kladovo') });
+      expect((await post(k, '/api/access-admin/approve', { email: p, opstinaId: await municipalityId('Kladovo'), uloga: 'user' })).status).toBe(403);
+      expect((await post(a, '/api/settings/rules', { koordinatorOdobrava: true })).status).toBe(200);
+      expect((await post(k, '/api/access-admin/approve', { email: p, opstinaId: await municipalityId('Kladovo'), uloga: 'user' })).status).toBe(200);
+      // samo admin
+      expect((await post(bor, '/api/settings/rules', { maxMesta: 10 })).status).toBe(403);
+    } finally { await reset(); }
+  });
+
+  it('lista funkcija: dodavanje, preimenovanje (i u postojećim podacima) i uklanjanje', async () => {
+    const a = await admin();
+    try {
+      const bor = await makeUser(uniqueEmail('u'), { municipalityId: await municipalityId('Bor') });
+      const r1 = await json<{ rows: Array<{ grupa: string; funkcija: string; kreirao: string }> }>(await post(bor, '/api/requests/create', { ...REQ, funkcija: 'Uzorak' }));
+      const id = r1.rows.filter(r => r.kreirao === bor).at(-1)!.grupa;
+      expect((await post(a, '/api/settings/list', { kljuc: 'funkcije', vrednosti: [] })).status).toBe(400);
+      expect((await post(a, '/api/settings/list', { kljuc: 'funkcije', vrednosti: ['A', 'a'] })).status).toBe(400);
+      expect((await post(a, '/api/settings/list', { kljuc: 'nepostoji', vrednosti: ['A'] })).status).toBe(400);
+      const ok = await post(a, '/api/settings/list', { kljuc: 'funkcije', vrednosti: ['ČBO', 'Uzorak tim', 'Rezerva'], preimenuj: { Uzorak: 'Uzorak tim' } });
+      expect(ok.status).toBe(200);
+      const st = await json<{ rows: Array<{ grupa: string; funkcija: string }> }>(await call('/api/state', asUser(bor)));
+      expect(st.rows.find(r => r.grupa === id)!.funkcija).toBe('Uzorak tim');
+      expect((await post(bor, '/api/requests/create', { ...REQ, funkcija: 'Rezerva' })).status).toBe(200);
+      expect((await post(bor, '/api/requests/create', { ...REQ, funkcija: 'Uzorak' })).status).toBe(400);
+      const app = await json<{ liste: { funkcije: Array<{ v: string; n: number }> } }>(await call('/api/settings/app', asUser(a)));
+      expect(app.liste.funkcije.map(x => x.v)).toEqual(['ČBO', 'Uzorak tim', 'Rezerva']);
+      expect(app.liste.funkcije.find(x => x.v === 'Uzorak tim')!.n).toBeGreaterThanOrEqual(1);
+    } finally { await reset(); }
+  });
+});

@@ -1,7 +1,6 @@
 // Pravila "ko sme sta" nad nalozima i "Radim kao". Sve odluke donosi server; frontend samo sakriva dugmad.
 import type { AuthUser, Role } from './context';
 import { effectiveScope, type Scope } from './scope';
-import { coordinatorCanApprove, type Env } from '../env';
 import { fail } from '../lib/errors';
 
 export interface Actor { user: AuthUser; scope: Scope }
@@ -18,9 +17,10 @@ export function requirePanel(a: Actor) {
 }
 
 /** Moze li da odobri ili odbije zahtev za pristup za opstinu (id iz zahteva). */
-export function canDecideFor(env: Env, a: Actor, municipalityId: number | null): boolean {
+/** canApprove: podesavanje "koordinatori odobravaju" (src/lib/settings.ts). */
+export function canDecideFor(canApprove: boolean, a: Actor, municipalityId: number | null): boolean {
   if (a.user.role === 'admin') return true;
-  if (a.user.role !== 'coordinator' || !coordinatorCanApprove(env)) return false;
+  if (a.user.role !== 'coordinator' || !canApprove) return false;
   return municipalityId != null && a.scope.managed.has(municipalityId);
 }
 

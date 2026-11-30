@@ -2,6 +2,7 @@
 import { checkJmbg, emailOk, normPhone } from '../../public/shared/validators.js';
 import { CONFIG, MAX } from '../../public/shared/config.js';
 import { fail } from './errors';
+import type { AppSettings } from './settings';
 
 export interface Person {
   ime: string; prezime: string; jmbg: string | null; mesto: string; adresa: string;
@@ -10,8 +11,8 @@ export interface Person {
 
 const KEYS = ['ime', 'prezime', 'jmbg', 'mesto', 'adresa', 'telefon', 'mejl', 'obuka', 'smestaj', 'prevoz'] as const;
 
-/** Cisti i proverava osobu. Duplikat JMBG-a proverava pozivalac (treba mu baza). */
-export function cleanPerson(raw: unknown): Person {
+/** Cisti i proverava osobu. Duplikat JMBG-a proverava pozivalac (treba mu baza). s: podesavanja (lista nivoa obuke). */
+export function cleanPerson(raw: unknown, s: Pick<AppSettings, 'obuka'> = { obuka: CONFIG.obuka }): Person {
   const p = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const o: Record<string, string> = {};
   for (const k of KEYS) {
@@ -32,19 +33,19 @@ export function cleanPerson(raw: unknown): Person {
     ime: o.ime, prezime: o.prezime, jmbg, mesto: o.mesto, adresa: o.adresa,
     telefon: o.telefon ? normPhone(o.telefon) : '',
     mejl: o.mejl,
-    obuka: CONFIG.obuka.includes(o.obuka) ? o.obuka : '',
+    obuka: s.obuka.includes(o.obuka) ? o.obuka : '',
     smestaj: yn(o.smestaj), prevoz: yn(o.prevoz),
   };
 }
 
 export interface RequestFields { funkcija: string; prioritet: string; glasanje: string; napomena: string }
 
-export function cleanRequest(raw: unknown): RequestFields {
+export function cleanRequest(raw: unknown, s: Pick<AppSettings, 'funkcije' | 'prioriteti' | 'glasanje'> = CONFIG): RequestFields {
   const p = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const f = String(p.funkcija ?? ''), pr = String(p.prioritet ?? ''), g = String(p.glasanje ?? '');
-  if (!CONFIG.funkcije.includes(f)) fail(400, 'Izaberi funkciju.');
-  if (!CONFIG.prioriteti.includes(pr)) fail(400, 'Izaberi prioritet.');
-  if (!CONFIG.glasanje.includes(g)) fail(400, 'Izaberi mogućnost glasanja.');
+  if (!s.funkcije.includes(f)) fail(400, 'Izaberi funkciju.');
+  if (!s.prioriteti.includes(pr)) fail(400, 'Izaberi prioritet.');
+  if (!s.glasanje.includes(g)) fail(400, 'Izaberi mogućnost glasanja.');
   const napomena = String(p.napomena ?? '').trim();
   if (napomena.length > MAX.napomenaZahteva) fail(400, `Napomena je predugačka (najviše ${MAX.napomenaZahteva} znakova).`);
   return { funkcija: f, prioritet: pr, glasanje: g, napomena };

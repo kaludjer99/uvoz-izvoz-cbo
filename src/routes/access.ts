@@ -11,6 +11,7 @@ import { audit } from '../lib/audit';
 import { activeMunicipalities, cleanName, cleanNote, municipality } from '../lib/validate';
 import { agoMs, clientIp, EMAIL_RE, normEmail, nowIso } from '../lib/util';
 import { fail } from '../lib/errors';
+import { getSettings } from '../lib/settings';
 
 const DAY = 864e5;
 const PER_EMAIL_DAY = 3;
@@ -49,6 +50,7 @@ const insertRequest = (db: D1Database, email: string, f: { ime: string; m: { id:
 // POST /api/access/register: nov nalog sa lozinkom i statusom pending (javno, bez sesije).
 access.post('/register', async c => {
   const db = c.env.DB, ip = clientIp(c.req.raw);
+  if (!(await getSettings(db, c.env)).prijemOtvoren) fail(403, 'Prijem novih zahteva za pristup je trenutno zatvoren. Javi se koordinatoru.');
   const b = await readJson(c);
   const email = normEmail(b.email);
   if (!EMAIL_RE.test(email)) fail(400, 'Unesi ispravan mejl.');

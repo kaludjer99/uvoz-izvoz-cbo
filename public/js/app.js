@@ -2,7 +2,7 @@
 // Akcije u ekranima idu preko data-act="ime" (vidi ACTIONS); svaka izmena vraca sveze redove sa servera.
 import { get, post, setActAs } from './api.js';
 import { $, busy, closeModal, esc, fmtDate, formError, icon, openModal, opstinaPicker, plural, toast } from './ui.js';
-import { S, groups, setRows } from './state.js';
+import { CONFIG, S, groups, setRows } from './state.js';
 import { renderPristup } from './views/pristup.js';
 import * as zahtevi from './views/zahtevi.js';
 import * as otvoreni from './views/otvoreni.js';
@@ -30,6 +30,8 @@ applyTheme();
 async function loadMe() {
   try {
     S.me = await get('/api/me');
+    // liste vrednosti i najveci broj mesta iz Podesavanja (menja ih admin)
+    if (S.me.config) Object.assign(CONFIG, S.me.config);
     return true;
   } catch (e) {
     if (e.status === 401) { location.replace('/prijava'); return false; }
