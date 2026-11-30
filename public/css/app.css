@@ -233,7 +233,7 @@ td .sub { display: block; color: var(--ink-3); font-size: 12px; }
   .hdr-right { gap: 6px; flex: 1; min-width: 0; }
   .actas { flex: 1; min-width: 0; height: 40px; }
   .actas select { padding-top: 0; height: 38px; max-width: none; width: 100%; }
-  .role { height: 40px; padding: 0 9px; }
+  .role { display: none; }
   .user-btn { padding: 0 4px; height: 40px; }
   .hdr-right .icon-btn.hide-sm { display: none; }
   .page { padding: 18px 12px 60px; gap: 16px; }

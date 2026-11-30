@@ -155,7 +155,11 @@ function chooseActAs() {
   const allowed = new Set(me.radimKao.map(o => o.id));
   const saved = +localStorage.getItem('radimKao:' + me.email);
   S.actAs = allowed.has(saved) ? saved : (me.opstina && allowed.has(me.opstina.id) ? me.opstina.id : (me.radimKao[0] || {}).id || null);
-  // podrazumevani region za mapu i pregled: region opstine iz "Radim kao" za koordinatora
+  // podrazumevani region za mapu i pregled: region nadleznosti koordinatora (prvi put po ucitavanju)
+  if (!S.regionInit) {
+    S.regionInit = true;
+    if (me.uloga === 'coordinator' && me.nadleznost && me.nadleznost.regioni.length) S.region = String(me.nadleznost.regioni[0].id);
+  }
   setActAs(S.actAs);
 }
 
