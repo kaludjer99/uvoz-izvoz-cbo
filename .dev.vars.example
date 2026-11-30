@@ -1,0 +1,6 @@
+# Samo za lokalni razvoj (wrangler pages dev). Kopiraj u .dev.vars.
+# DEV_AUTH_EMAIL preskace prijavu i radi kao taj nalog. Radi SAMO uz ENVIRONMENT=development na localhost-u.
+# Obrisi red DEV_AUTH_EMAIL da probas pravu prijavu (npm run pozivnica -- tvoj@mejl.rs).
+ENVIRONMENT=development
+DEV_AUTH_EMAIL=admin@primer.rs
+BOOTSTRAP_ADMINS=admin@primer.rs

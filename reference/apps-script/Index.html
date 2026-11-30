@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root{
+    --navy:#14213d;--navy2:#1d3557;--navy3:#2f4b7c;--ink:#1b2333;--mut:#687389;--line:#e4e7ee;--bg:#f3f5f9;--card:#fff;
+    --red:#c1121f;--redbg:#fdeceb;--amber:#b25e00;--amberbg:#fff3e0;--green:#1b7f4b;--greenbg:#e5f4ec;--blue:#2563eb;--bluebg:#e8effd;
+    --r:12px;--sh:0 1px 2px rgba(20,33,61,.06),0 2px 8px rgba(20,33,61,.04)}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+  /* header */
+  .top{background:var(--navy);color:#fff;position:sticky;top:0;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+  .top-in{max-width:1440px;margin:0 auto;padding:12px 22px 0}
+  .top-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em}
+  .logo i{width:30px;height:30px;border-radius:8px;background:var(--red);display:grid;place-items:center;font-style:normal;font-size:15px}
+  .logo small{display:block;font-weight:400;font-size:12px;color:#aab6cf;letter-spacing:0}
+  .me{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:#c9d2e4;flex-wrap:wrap}
+  .me b{color:#fff}
+  .me select{background:var(--navy2);color:#fff;border:1px solid #3a5279;border-radius:8px;padding:5px 8px;font:inherit}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--red);color:#fff;font-weight:600;letter-spacing:.02em}
+  .ghost{background:transparent;border:1px solid #3a5279;color:#fff;border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
+  .ghost:hover{background:var(--navy2)}
+  .tabs{display:flex;gap:2px;margin-top:12px;overflow-x:auto}
+  .tabs button{background:none;border:0;color:#aab6cf;font:inherit;font-weight:500;padding:10px 14px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+  .tabs button:hover{color:#fff}
+  .tabs button.on{color:#fff;border-bottom-color:var(--red)}
+  .tabs .n{display:inline-block;min-width:22px;padding:0 7px;margin-left:6px;border-radius:20px;background:#2a3c5e;color:#dfe6f3;font-size:12px;text-align:center}
+  .tabs button.on .n{background:var(--red);color:#fff}
+  main{max-width:1440px;margin:0 auto;padding:22px 22px 70px}
+  /* type & layout */
+  h2{font-size:20px;margin:0;letter-spacing:-.01em}
+  .lead{color:var(--mut);margin:4px 0 0;font-size:13px}
+  .bar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
+  .bar .sp{flex:1}
+  .split{display:grid;grid-template-columns:minmax(320px,440px) 1fr;gap:18px;align-items:start}
+  .split>.sticky{position:sticky;top:120px}
+  @media(max-width:980px){.split{grid-template-columns:1fr}.split>.sticky{position:static}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:16px;overflow:hidden}
+  .card .hd{padding:14px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+  .card .hd h3{margin:0;font-size:15px}
+  .card .ft{padding:11px 16px;color:var(--mut);font-size:13px;background:#fafbfd}
+  .card .note{padding:10px 16px;color:var(--mut);font-size:13px;border-bottom:1px solid var(--line);background:#fafbfd}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh);position:relative;overflow:hidden}
+  .kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--navy3)}
+  .kpi.red:before{background:var(--red)} .kpi.green:before{background:var(--green)} .kpi.amber:before{background:var(--amber)}
+  .kpi .v{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+  .kpi .l{color:var(--mut);font-size:12px;margin-top:2px}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:20px;background:#eef1f6;color:#3b4660;font-size:12px;font-weight:500;white-space:nowrap}
+  .chip.pri-Visok{background:var(--redbg);color:var(--red)}
+  .chip.pri-Srednji{background:var(--amberbg);color:var(--amber)}
+  .chip.pri-Nizak{background:#eef1f6;color:var(--mut)}
+  .chip.ok{background:var(--greenbg);color:var(--green)}
+  .chip.bad{background:var(--redbg);color:var(--red)}
+  .chip.warn{background:var(--amberbg);color:var(--amber)}
+  .chip.sel{background:var(--navy2);color:#fff}
+  .chip.sel button{background:none;border:0;color:#fff;cursor:pointer;padding:0 0 0 4px;font-size:14px;line-height:1}
+  .stats{color:var(--mut);font-size:13px}
+  .stats b{color:var(--ink)}
+  .prog{height:8px;background:#e9edf3;border-radius:5px;overflow:hidden;min-width:110px;flex:0 0 150px;display:flex}
+  .prog i{display:block;height:100%;background:var(--green)}
+  .prog i.part{background:#8db3ee}
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
+  tbody tr:last-child td{border-bottom:0}
+  th{background:#f8f9fc;color:var(--mut);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  td.wrap{white-space:normal;min-width:160px}
+  tr.click{cursor:pointer}
+  tr.click:hover td,tr.hl td{background:#f4f7fd}
+  .mut{color:var(--mut)}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .big{font-size:15px;font-weight:700}
+  button,.btn{font:inherit;border:1px solid #d5dae4;background:#fff;border-radius:8px;padding:7px 13px;cursor:pointer;color:var(--ink);font-weight:500}
+  button:hover{border-color:#b9c1d0;background:#fafbfd}
+  button.primary{background:var(--navy2);border-color:var(--navy2);color:#fff}
+  button.primary:hover{background:var(--navy)}
+  button.red{background:var(--red);border-color:var(--red);color:#fff}
+  button.red:hover{background:#a10f1a}
+  button.danger{color:var(--red)}
+  button.sm{padding:4px 10px;font-size:12px}
+  button.link{border:0;background:none;color:var(--blue);padding:0;cursor:pointer;font-weight:500}
+  select,input,textarea{font:inherit;padding:7px 10px;border:1px solid #d0d6e1;border-radius:8px;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:3px solid #dbe5f7;border-color:var(--navy3)}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .empty{background:#fff;border:1px dashed #cbd2de;border-radius:var(--r);padding:34px;text-align:center;color:var(--mut)}
+  /* map */
+  .map{position:relative;background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+  .map .mh{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .map .mh h3{margin:0;font-size:14px}
+  .seg{display:inline-flex;border:1px solid #d5dae4;border-radius:8px;overflow:hidden}
+  .seg button{border:0;border-radius:0;padding:4px 10px;font-size:12px;background:#fff}
+  .seg button+button{border-left:1px solid #d5dae4}
+  .seg button.on{background:var(--navy2);color:#fff}
+  .map .regs{display:flex;gap:4px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);background:#fafbfd}
+  .map .regs button{padding:3px 9px;font-size:12px;border-radius:20px}
+  .map .regs button.on{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+  .map svg{display:block;width:100%;height:auto;max-height:68vh;background:#f7f9fc;cursor:grab;touch-action:none;user-select:none}
+  .map svg.drag{cursor:grabbing}
+  .map path.m{stroke:#fff;stroke-width:.7;vector-effect:non-scaling-stroke;transition:fill .15s}
+  .map path.m.act{cursor:pointer}
+  .map path.m.act:hover{stroke:var(--navy);stroke-width:2}
+  .map path.m.sel{stroke:var(--navy);stroke-width:2.5}
+  .map path.reg{fill:none;stroke:var(--navy2);stroke-width:1.6;vector-effect:non-scaling-stroke;pointer-events:none;opacity:.85}
+  .map .lab{pointer-events:none}
+  .map .lab circle{fill:var(--navy);stroke:#fff;vector-effect:non-scaling-stroke;stroke-width:1.5}
+  .map .lab text{fill:#fff;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:inherit}
+  .map .zoom{position:absolute;right:12px;bottom:46px;display:flex;flex-direction:column;gap:4px}
+  .map .zoom button{width:32px;height:32px;padding:0;font-size:16px;box-shadow:var(--sh)}
+  .map .tip{position:absolute;pointer-events:none;background:var(--navy);color:#fff;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.2);display:none;z-index:3;min-width:140px}
+  .map .tip b{font-size:13px}
+  .map .leg{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--mut);flex-wrap:wrap}
+  .map .leg span{display:inline-flex;align-items:center;gap:5px}
+  .map .leg i{width:14px;height:10px;border-radius:2px;display:inline-block}
+  /* modal etc */
+  .modal-bg{position:fixed;inset:0;background:rgba(20,33,61,.5);display:flex;align-items:flex-start;justify-content:center;padding:44px 12px;z-index:20;overflow:auto;backdrop-filter:blur(2px)}
+  .modal{background:#fff;border-radius:14px;width:100%;max-width:580px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden}
+  .modal .mhd{background:var(--navy);color:#fff;padding:16px 20px}
+  .modal .mhd h3{margin:0;font-size:17px}
+  .modal .mhd .sub{color:#c3cde0;font-size:13px;margin-top:3px}
+  .modal .mbd{padding:18px 20px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+  .grid .full{grid-column:1/-1}
+  label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mut);font-weight:500}
+  label input,label select,label textarea{font-size:14px;color:var(--ink);font-weight:400}
+  .hint{font-size:12px;min-height:16px;font-weight:500}
+  .hint.ok{color:var(--green)} .hint.bad{color:var(--red)} .hint.warn{color:var(--amber)}
+  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+  .err{background:var(--redbg);color:var(--red);padding:9px 12px;border-radius:8px;margin-top:12px;font-size:13px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 18px;border-radius:10px;z-index:30;font-size:13px;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+  .toast.bad{background:var(--red)}
+  .busy{position:fixed;inset:0;background:rgba(255,255,255,.35);z-index:25;cursor:progress}
+  .center{max-width:460px;margin:70px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px;box-shadow:var(--sh)}
+  .center h2{margin-bottom:8px}
+  .loading{padding:80px;text-align:center;color:var(--mut)}
+  .problems{display:flex;gap:4px;flex-wrap:wrap}
+  details.card>summary::marker{color:var(--mut)}
+  input.kchk{width:18px;height:18px;accent-color:var(--green);cursor:pointer;margin:0}
+  button.kt{padding:3px 10px;font-size:12px;border-radius:20px;background:#f1f3f7;color:var(--mut);border:1px dashed #c6cdd9;white-space:nowrap}
+  button.kt:hover{border-color:var(--navy3);color:var(--ink);background:#f1f3f7}
+  button.kt.on{background:var(--greenbg);color:var(--green);border:1px solid #bfe3cc}
+  button.kt.on:before{content:"✓ "}
+  .split>*{min-width:0}
+  .tabs button:hover{background:none;border-color:transparent;border-bottom-color:#3a5279}
+  .tabs button.on:hover{border-bottom-color:var(--red)}
+  .top .ghost:hover{background:var(--navy2);border-color:#3a5279}
+  .seg button.on:hover,.map .regs button.on:hover{background:var(--navy2)}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}.me{margin-left:0}main{padding:16px 12px 60px}.top-in{padding:10px 12px 0}}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">Učitavam…</div></div>
+<div id="modal"></div>
+
+<?!= include_('Mapa') ?>
+<script>
+<?!= validatorsSource_() ?>
+</script>
+<script>
+const S = { rows: [], tab: 'zahtevi', actAs: null, region: '', f: { funkcija: '', prioritet: '', q: '', op: '' }, pregledOpen: {}, mapMode: 'fali', vb: {} };
+const PRI = { Visok: 0, Srednji: 1, Nizak: 2 };
+
+// ---------- util ----------
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function jsq(s) { return esc(String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")); }
+function call(fn, ...args) {
+  return new Promise((res, rej) => {
+    google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e))[fn](...args);
+  });
+}
+function errMsg(e) { const m = String((e && e.message) || e || 'Greška'); return m.replace(/^Exception:\s*/, '').replace(/^Error:\s*/, ''); }
+function toast(msg, bad) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());
+  const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), bad ? 6000 : 3000);
+}
+let busyEl = null;
+function busy(on) { if (on && !busyEl) { busyEl = document.createElement('div'); busyEl.className = 'busy'; document.body.appendChild(busyEl); } if (!on && busyEl) { busyEl.remove(); busyEl = null; } }
+function myOp() { return S.actAs || (S.user && S.user.opstina) || ''; }
+function isAdmin() { return !!(S.user && S.user.admin); }
+function myRegion() { return (S.user && !S.user.admin && S.user.region) || ''; }
+function canSwitch() { return isAdmin() || !!myRegion(); }
+function opsOptions(sel, withEmpty, onlyRegion, plus) {
+  const byR = {};
+  S.opstine.forEach(o => { if (!onlyRegion || o.region === onlyRegion || o.opstina === plus) (byR[o.region] = byR[o.region] || []).push(o.opstina); });
+  let h = withEmpty ? '<option value="">Izaberi opštinu</option>' : '';
+  Object.keys(byR).forEach(r => {
+    h += `<optgroup label="${esc(r)}">` + byR[r].map(n => `<option ${n === sel ? 'selected' : ''}>${esc(n)}</option>`).join('') + '</optgroup>';
+  });
+  return h;
+}
+function opts(list, sel, empty) {
+  return (empty != null ? `<option value="">${esc(empty)}</option>` : '') + list.map(v => `<option ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
+}
+function regions() { return [...new Set(S.opstine.map(o => o.region))]; }
+function regionOf(op) { const o = S.opstine.find(x => x.opstina === op); return o ? o.region : ''; }
+function plural(n, one, few, many) { const a = n % 10, b = n % 100; return (a === 1 && b !== 11) ? one : (a >= 2 && a <= 4 && (b < 12 || b > 14)) ? few : many; }
+
+// ---------- podaci ----------
+function setRows(rows) {
+  S.rows = rows || [];
+  const cnt = {};
+  S.rows.forEach(r => { if (r.status !== 'Otkazan' && r.jmbg) cnt[r.jmbg] = (cnt[r.jmbg] || 0) + 1; });
+  S.rows.forEach(r => {
+    const p = [];
+    if (r.status === 'Popunjen') {
+      if (!r.jmbg) p.push(['Nema JMBG', 'warn']);
+      else if (!checkJmbg(r.jmbg).ok) p.push(['Neispravan JMBG', 'bad']);
+      if (r.jmbg && cnt[r.jmbg] > 1) p.push(['Duplikat JMBG', 'bad']);
+      if (!r.telefon) p.push(['Nema telefon', 'warn']);
+      else if (!phoneOk(r.telefon)) p.push(['Proveri telefon', 'warn']);
+    }
+    r._p = p;
+    r._ok = r.status === 'Popunjen' && p.length === 0;
+  });
+}
+function groups(filterFn) {
+  const m = {};
+  S.rows.forEach(r => {
+    if (r.status === 'Otkazan') return;
+    const g = m[r.grupa] || (m[r.grupa] = { grupa: r.grupa, opstina: r.opstina, region: r.region, funkcija: r.funkcija, prioritet: r.prioritet, glasanje: r.glasanje, napomena: r.napomena, kreirano: r.kreirano, rows: [] });
+    g.rows.push(r);
+  });
+  return Object.values(m).map(g => {
+    g.trazeno = g.rows.length;
+    g.popunjeno = g.rows.filter(r => r.status === 'Popunjen').length;
+    g.kompletno = g.rows.filter(r => r._ok).length;
+    g.kontaktirano = g.rows.filter(r => r.kontaktiran === 'Da').length;
+    g.otvoreno = g.trazeno - g.popunjeno;
+    return g;
+  }).filter(filterFn || (() => true));
+}
+function statsByOp() {
+  const st = {};
+  const get = n => st[n] || (st[n] = { t: 0, p: 0, k: 0, c: 0, f: 0, d: 0, hi: 0 });
+  groups().forEach(g => { const o = get(g.opstina); o.t += g.trazeno; o.p += g.popunjeno; o.k += g.kompletno; o.c += g.kontaktirano; o.f += g.otvoreno; if (g.otvoreno && g.prioritet === 'Visok') o.hi += g.otvoreno; });
+  S.rows.forEach(r => { if (r.status === 'Popunjen' && r.daje) get(r.daje).d++; });
+  return st;
+}
+function pctBar(done, part, total) {
+  const a = total ? 100 * done / total : 0, b = total ? 100 * (part - done) / total : 0;
+  return `<div class="prog" title="${done} kompletno, ${part} popunjeno od ${total}"><i style="width:${a}%"></i><i class="part" style="width:${b}%"></i></div>`;
+}
+function pol(r) { const j = String(r.jmbg || ''); if (!/^\d{13}$/.test(j)) return ''; return +j.slice(9, 12) < 500 ? 'm' : 'z'; }
+function kontaktLabel(r, forceYes) {
+  const yes = forceYes || r.kontaktiran === 'Da', p = pol(r);
+  const w = p === 'm' ? 'Kontaktiran' : p === 'z' ? 'Kontaktirana' : 'Kontaktiran/a';
+  return yes ? w : 'Nije ' + w.toLowerCase();
+}
+function probChips(r) {
+  if (r.status !== 'Popunjen') return '';
+  if (!r._p.length) return '<span class="chip ok">U redu</span>';
+  return '<span class="problems">' + r._p.map(p => `<span class="chip ${p[1]}">${esc(p[0])}</span>`).join('') + '</span>';
+}
+
+// ---------- MAPA ----------
+const MAP = (function () {
+  const M = (typeof MAPA !== 'undefined') ? MAPA : null;
+  if (!M) return null;
+  const bb = {};
+  M.m.forEach(m => {
+    const n = m.d.match(/-?\d+(\.\d+)?/g).map(Number);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < n.length; i += 2) { x0 = Math.min(x0, n[i]); x1 = Math.max(x1, n[i]); y0 = Math.min(y0, n[i + 1]); y1 = Math.max(y1, n[i + 1]); }
+    m.bb = [x0, y0, x1, y1];
+    if (m.r) { const b = bb[m.r] || (bb[m.r] = [1e9, 1e9, -1e9, -1e9]); b[0] = Math.min(b[0], x0); b[1] = Math.min(b[1], y0); b[2] = Math.max(b[2], x1); b[3] = Math.max(b[3], y1); }
+  });
+  M.regBB = bb;
+  return M;
+})();
+const SCALE_F = [[1, '#fcd9d4'], [5, '#f5a097'], [10, '#e8584f'], [20, '#c1121f'], [40, '#7d0b14']];
+const SCALE_D = [[1, '#dbe6fb'], [3, '#a9c2f2'], [6, '#6f97e4'], [10, '#3466c9'], [20, '#1d3e8a']];
+function colorFor(v, sc) { let c = null; sc.forEach(s => { if (v >= s[0]) c = s[1]; }); return c; }
+function regionVB(r) {
+  if (!MAP) return null;
+  if (!r || !MAP.regBB[r]) return [0, 0, MAP.w, MAP.h];
+  const b = MAP.regBB[r], pad = 30;
+  return [b[0] - pad, b[1] - pad, b[2] - b[0] + 2 * pad, b[3] - b[1] + 2 * pad];
+}
+function mapBlock(id, title) {
+  if (!MAP) return '';
+  const st = statsByOp();
+  const mode = S.mapMode;
+  const legSc = mode === 'fali' ? SCALE_F : SCALE_D;
+  const legend = legSc.map((s, i) => `<span><i style="background:${s[1]}"></i>${s[0]}${legSc[i + 1] ? '–' + (legSc[i + 1][0] - 1) : '+'}</span>`).join('');
+  return `<div class="map" id="${id}">
+    <div class="mh"><h3>${esc(title)}</h3><span style="flex:1"></span>
+      <div class="seg"><button class="${mode === 'fali' ? 'on' : ''}" onclick="S.mapMode='fali';render()">Gde fali</button><button class="${mode === 'daje' ? 'on' : ''}" onclick="S.mapMode='daje';render()">Ko daje</button></div>
+    </div>
+    <div class="regs"><button class="${!S.region ? 'on' : ''}" onclick="setRegion('')">Cela Srbija</button>${regions().map(r => `<button class="${S.region === r ? 'on' : ''}" onclick="setRegion('${jsq(r)}')">${esc(r)}</button>`).join('')}</div>
+    <svg data-id="${id}"></svg>
+    <div class="zoom"><button onclick="zoomMap('${id}',0.7)" title="Uvećaj">+</button><button onclick="zoomMap('${id}',1.4)" title="Umanji">−</button></div>
+    <div class="tip"></div>
+    <div class="leg">${mode === 'fali' ? 'Mesta koja još fale:' : 'Ljudi koje je opština dala:'} ${legend}<span><i style="background:#e6e9ef"></i>nema</span>${mode === 'fali' ? '<span><i style="background:#bfe3cc"></i>sve popunjeno</span>' : ''}</div>
+  </div>`;
+}
+function drawMap(id, onPick) {
+  const wrap = document.getElementById(id); if (!wrap || !MAP) return;
+  const svg = wrap.querySelector('svg'), tip = wrap.querySelector('.tip');
+  const st = statsByOp(), mode = S.mapMode;
+  const vb = S.vb[id] || regionVB(S.region);
+  S.vb[id] = vb;
+  let paths = '', labels = '';
+  MAP.m.forEach(m => {
+    const s = st[m.n];
+    let fill = '#e6e9ef', act = !!m.r;
+    if (m.r && s) {
+      if (mode === 'fali') fill = s.f ? colorFor(s.f, SCALE_F) : (s.t ? '#bfe3cc' : fill);
+      else fill = s.d ? colorFor(s.d, SCALE_D) : fill;
+    }
+    const sel = S.f.op === m.n || S.pregledOpen[m.n];
+    paths += `<path class="m${act ? ' act' : ''}${sel ? ' sel' : ''}" data-n="${esc(m.n)}" d="${m.d}" fill="${fill}"/>`;
+    const val = s ? (mode === 'fali' ? s.f : s.d) : 0;
+    if (m.r && val) labels += `<g class="lab" data-x="${m.x}" data-y="${m.y}"><circle cx="${m.x}" cy="${m.y}"/><text x="${m.x}" y="${m.y}">${val}</text></g>`;
+  });
+  let regs = ''; Object.keys(MAP.reg).forEach(r => { regs += `<path class="reg" d="${MAP.reg[r]}"/>`; });
+  if (MAP.kim) regs += `<path class="reg" d="${MAP.kim}"/>`;
+  svg.innerHTML = `<g>${paths}</g><g>${regs}</g><g>${labels}</g>`;
+  const apply = () => {
+    const v = S.vb[id];
+    svg.setAttribute('viewBox', v.map(x => x.toFixed(1)).join(' '));
+    const u = v[2] / (svg.clientWidth || 440); // jedinica mape po pikselu ekrana
+    const r = 10 * u, fs = 10.5 * u;
+    svg.querySelectorAll('.lab circle').forEach(c => c.setAttribute('r', r));
+    svg.querySelectorAll('.lab text').forEach(t => t.setAttribute('font-size', fs));
+  };
+  svg._apply = apply; apply();
+  // tooltip
+  svg.onmousemove = e => {
+    const p = e.target.closest('path.m'); if (!p || svg._dragged) { tip.style.display = 'none'; return; }
+    const n = p.dataset.n, s = st[n], reg = (MAP.m.find(x => x.n === n) || {}).r;
+    let h = `<b>${esc(n)}</b>${reg ? ` <span style="opacity:.7">· ${esc(reg)}</span>` : ''}<br>`;
+    if (!reg) h += '<span style="opacity:.75">Kosovo i Metohija</span>';
+    else if (!s || (!s.t && !s.d)) h += '<span style="opacity:.75">Nema zahteva ni datih ljudi</span>';
+    else {
+      if (s.t) h += `Traženo ${s.t} · popunjeno ${s.p}<br><b style="color:#ffb3ad">Fali ${s.f}</b>${s.hi ? ` (visok prioritet ${s.hi})` : ''}<br>`;
+      if (s.d) h += `Dala ljudi: ${s.d}`;
+    }
+    tip.innerHTML = h; tip.style.display = 'block';
+    const rc = wrap.getBoundingClientRect();
+    let x = e.clientX - rc.left + 14, y = e.clientY - rc.top + 14;
+    if (x + tip.offsetWidth > rc.width - 8) x = e.clientX - rc.left - tip.offsetWidth - 14;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  };
+  svg.onmouseleave = () => { tip.style.display = 'none'; };
+  // pan, zoom, klik
+  let start = null;
+  svg.onpointerdown = e => { start = { x: e.clientX, y: e.clientY, vb: S.vb[id].slice() }; svg._dragged = false; svg.setPointerCapture(e.pointerId); };
+  svg.onpointermove = e => {
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (!svg._dragged && Math.hypot(dx, dy) < 4) return;
+    svg._dragged = true; svg.classList.add('drag'); tip.style.display = 'none';
+    const sc = start.vb[2] / svg.clientWidth;
+    S.vb[id] = [start.vb[0] - dx * sc, start.vb[1] - dy * sc, start.vb[2], start.vb[3]]; apply();
+  };
+  svg.onpointerup = e => {
+    svg.classList.remove('drag');
+    const wasDrag = svg._dragged; start = null; svg._dragged = false;
+    if (wasDrag) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const p = el && el.closest && el.closest('path.m.act');
+    if (p && onPick) onPick(p.dataset.n);
+  };
+  svg.onwheel = e => {
+    e.preventDefault();
+    const rc = svg.getBoundingClientRect(), v = S.vb[id];
+    const f = e.deltaY > 0 ? 1.2 : 1 / 1.2;
+    const px = v[0] + (e.clientX - rc.left) / rc.width * v[2], py = v[1] + (e.clientY - rc.top) / rc.height * v[3];
+    zoomAt(id, f, px, py);
+  };
+}
+function zoomAt(id, f, px, py) {
+  const v = S.vb[id]; const w = Math.min(MAP.w * 1.2, Math.max(25, v[2] * f)); const k = w / v[2]; const h = v[3] * k;
+  S.vb[id] = [px - (px - v[0]) * k, py - (py - v[1]) * k, w, h];
+  const svg = document.querySelector(`#${id} svg`); svg && svg._apply && svg._apply();
+}
+function zoomMap(id, f) { const v = S.vb[id]; zoomAt(id, f, v[0] + v[2] / 2, v[1] + v[3] / 2); }
+function setRegion(r) { S.region = r; S.vb = {}; render(); }
+
+// ---------- start ----------
+async function boot() {
+  try { handleInit(await call('api_init')); }
+  catch (e) { renderFatal(errMsg(e)); }
+}
+function handleInit(d) {
+  if (!d.ok) { renderNoAccess(d); return; }
+  S.email = d.email; S.user = d.user; S.opstine = d.opstine; S.cfg = d.config; S.pending = d.pending || 0; S.acc = null;
+  if (S.user && !S.user.admin && S.user.region && S.region === '' && !S._regInit) { S.region = S.user.region; S._regInit = true; }
+  setRows(d.rows);
+  if (!S.user || !S.user.opstina) { renderRegister(); return; }
+  render();
+}
+async function refresh() {
+  busy(true);
+  try { const d = await call('api_init'); if (d.ok) { S.user = d.user; S.opstine = d.opstine; S.pending = d.pending || 0; S.acc = null; setRows(d.rows); render(); toast('Osveženo'); } else renderNoAccess(d); }
+  catch (e) { toast(errMsg(e), true); }
+  finally { busy(false); }
+}
+async function act(fn, args, formErrEl) {
+  busy(true);
+  try {
+    const r = await call(fn, ...args, S.actAs);
+    setRows(r.rows); closeModal(); render(); toast(r.msg || 'Sačuvano');
+    return true;
+  } catch (e) {
+    const m = errMsg(e);
+    if (formErrEl) { formErrEl.innerHTML = `<div class="err">${esc(m)}</div>`; } else toast(m, true);
+    return false;
+  } finally { busy(false); }
+}
+
+// ---------- ekrani bez pristupa / registracija ----------
+function renderNoAccess(d) {
+  document.getElementById('app').innerHTML = `
+    <div class="center">
+      <h2>Nemaš pristup</h2>
+      <p>Prijavljen si kao <b>${esc(d.email || 'nepoznat nalog')}</b>, a ovaj nalog nema pristup podacima.</p>
+      ${d.formUrl ? `<p>Popuni kratak zahtev. Koordinator će ga videti i odobriti ili odbiti. Kad te odobri, samo ponovo otvori ovaj link.</p>
+      <p><a class="btn" style="display:inline-block;background:var(--red);border-color:var(--red);color:#fff;text-decoration:none" href="${esc(d.formUrl)}" target="_blank">Zatraži pristup</a></p>
+      <p class="mut" style="font-size:13px">Formu popuni sa istim Google nalogom (${esc(d.email || '')}). Ako imaš više naloga, proveri da li si prijavljen pravim.</p>`
+      : d.tabelaUrl ? `<p><a class="btn" style="display:inline-block;background:var(--red);border-color:var(--red);color:#fff;text-decoration:none" href="${esc(d.tabelaUrl)}" target="_blank">Zatraži pristup</a></p>
+      <ol style="padding-left:20px;margin:0 0 12px;line-height:1.7">
+        <li>Klikni dugme. Otvoriće se Google stranica <b>"You need access"</b>.</li>
+        <li>Klikni <b>Request access</b> (Zatraži pristup). Poruka nije obavezna, ali napiši iz koje si opštine.</li>
+        <li>Kad te koordinator odobri, stiže ti mejl od Google-a. Tada ponovo otvori <b>ovaj</b> link.</li>
+      </ol>
+      <p class="mut" style="font-size:13px">Zahtev pošalji sa istim Google nalogom (${esc(d.email || '')}). Ako imaš više naloga, proveri da li si prijavljen pravim.</p>`
+      : `<p class="mut">Ako treba da imaš pristup, javi se koordinatoru i pošalji mu tačno ovu mejl adresu. Ako imaš više Google naloga, proveri da li si prijavljen pravim.</p>`}
+      <details class="mut" style="font-size:12px;margin-top:14px"><summary>Tehnički detalji</summary>${esc(d.detail || '')}</details>
+    </div>`;
+}
+function renderFatal(m) {
+  document.getElementById('app').innerHTML = `<div class="center"><h2>Greška</h2><p>${esc(m)}</p><button onclick="location.reload()">Pokušaj ponovo</button></div>`;
+}
+function renderRegister() {
+  document.getElementById('app').innerHTML = `
+    <div class="center">
+      <h2>Dobro došao</h2>
+      <p class="mut">Prijavljen si kao <b>${esc(S.email)}</b>. Pre početka upiši ime i opštinu u čije ime radiš. Ovo se radi samo jednom.</p>
+      <label style="margin-top:16px">Ime i prezime<input id="rg-ime" value="${esc((S.user && S.user.ime) || '')}"></label>
+      <label style="margin-top:12px">Opština<select id="rg-op">${opsOptions('', true)}</select></label>
+      <div id="rg-err"></div>
+      <div class="actions"><button class="primary" onclick="doRegister()">Nastavi</button></div>
+    </div>`;
+}
+async function doRegister() {
+  const ime = document.getElementById('rg-ime').value, op = document.getElementById('rg-op').value;
+  busy(true);
+  try { handleInit(await call('api_register', ime, op)); }
+  catch (e) { document.getElementById('rg-err').innerHTML = `<div class="err">${esc(errMsg(e))}</div>`; }
+  finally { busy(false); }
+}
+
+// ---------- glavni prikaz ----------
+function render() {
+  const y = window.scrollY;
+  const op = myOp();
+  const otvoreni = groups(g => g.otvoreno > 0 && g.opstina !== op).reduce((a, g) => a + g.otvoreno, 0);
+  const moji = S.rows.filter(r => r.status === 'Popunjen' && r.daje === op).length;
+  const mojiF = groups(g => g.opstina === op).reduce((a, g) => a + g.otvoreno, 0);
+  const who = isAdmin()
+    ? `Radim kao <select onchange="S.actAs=this.value||null;S.f.op='';render()">${opsOptions(op)}</select><span class="badge">ADMIN</span>`
+    : myRegion()
+      ? `Radim kao <select onchange="S.actAs=this.value||null;S.f.op='';render()">${opsOptions(op, false, myRegion(), S.user.opstina)}</select><span class="badge" style="background:var(--navy3)">KOORDINATOR ${esc(myRegion().toUpperCase())}</span>`
+      : `Opština <b>${esc(op)}</b>`;
+  const tabs = [['zahtevi', 'Moji zahtevi', mojiF], ['otvoreni', 'Kome trebaju ljudi', otvoreni], ['ljudi', 'Ljudi koje dajemo', moji], ['pregled', 'Pregled i mapa', null]];
+  if (isAdmin()) tabs.push(['pristup', 'Pristup', S.pending || null]);
+  let body = '', after = null;
+  if (S.tab === 'zahtevi') body = viewZahtevi();
+  else if (S.tab === 'otvoreni') { body = viewOtvoreni(); after = () => drawMap('map-ot', n => { S.f.op = S.f.op === n ? '' : n; render(); }); }
+  else if (S.tab === 'ljudi') body = viewLjudi();
+  else if (S.tab === 'pristup') body = viewPristup();
+  else { body = viewPregled(); after = () => drawMap('map-pr', n => { S.pregledOpen[n] = !S.pregledOpen[n]; render(); const r = document.querySelector(`tr[data-op="${CSS.escape(n)}"]`); r && S.pregledOpen[n] && r.scrollIntoView({ block: 'center', behavior: 'smooth' }); }); }
+  document.getElementById('app').innerHTML = `
+    <div class="top"><div class="top-in">
+      <div class="top-row">
+        <div class="logo"><i>✓</i><div>Uvoz kontrolora<small>razmena ljudi između opština</small></div></div>
+        <div class="me"><span>${esc(S.email)}</span>${who}<button class="ghost" onclick="refresh()">Osveži</button></div>
+      </div>
+      <div class="tabs">${tabs.map(t => `<button class="${S.tab === t[0] ? 'on' : ''}" onclick="S.tab='${t[0]}';render()">${t[1]}${t[2] != null ? `<span class="n" title="${t[0] === 'ljudi' ? 'ljudi' : t[0] === 'pristup' ? 'zahtevi na čekanju' : 'mesta koja fale'}">${t[2]}</span>` : ''}</button>`).join('')}</div>
+    </div></div>
+    <main>${body}</main>`;
+  if (after) after();
+  window.scrollTo(0, y);
+}
+
+// ---------- 1. Moji zahtevi ----------
+function viewZahtevi() {
+  const op = myOp();
+  const gs = groups(g => g.opstina === op).sort((a, b) => (PRI[a.prioritet] - PRI[b.prioritet]) || (a.kreirano < b.kreirano ? 1 : -1));
+  let h = `<div class="bar"><div><h2>Zahtevi opštine ${esc(op)}</h2><p class="lead">Koliko ljudi vam treba i ko vam ih je poslao.</p></div><span class="sp"></span>${gs.some(g => g.popunjeno) ? `<button onclick="mExport(S.rows.filter(r=>r.opstina===myOp()),myOp())">⤓ Izvezi sve dobijene</button>` : ''}<button class="red" onclick="mNewRequest()">+ Novi zahtev</button></div>`;
+  if (!gs.length) return h + `<div class="empty">Opština ${esc(op)} još nema zahteva.<br>Klikni "Novi zahtev" i upiši koliko vam ljudi treba.</div>`;
+  const tot = gs.reduce((a, g) => (a.t += g.trazeno, a.p += g.popunjeno, a.k += g.kompletno, a.c += g.kontaktirano, a), { t: 0, p: 0, k: 0, c: 0 });
+  h += `<div class="kpis">
+    <div class="kpi"><div class="v">${tot.t}</div><div class="l">traženo ukupno</div></div>
+    <div class="kpi red"><div class="v">${tot.t - tot.p}</div><div class="l">još fali</div></div>
+    <div class="kpi green"><div class="v">${tot.k}</div><div class="l">kompletno i ispravno</div></div>
+    <div class="kpi amber"><div class="v">${tot.p - tot.c}</div><div class="l">čeka da ih kontaktirate</div></div>
+  </div>`;
+  gs.forEach(g => {
+    const filled = g.rows.filter(r => r.status === 'Popunjen');
+    h += `<div class="card"><div class="hd">
+        <span class="chip">${esc(g.funkcija)}</span><span class="chip pri-${esc(g.prioritet)}">${esc(g.prioritet)}</span>
+        ${g.glasanje ? `<span class="chip">${esc(g.glasanje)}</span>` : ''}
+        <span class="stats">Popunjeno <b>${g.popunjeno}/${g.trazeno}</b> · kompletno <b>${g.kompletno}</b> · kontaktirano <b>${g.kontaktirano}</b></span>
+        ${pctBar(g.kompletno, g.popunjeno, g.trazeno)}
+        <span style="flex:1"></span>
+        <button class="sm" onclick="mEditRequest('${g.grupa}')">Izmeni</button>
+        <button class="sm" onclick="mAddSlots('${g.grupa}')">Dodaj mesta</button>
+        ${g.otvoreno ? `<button class="sm" onclick="mCancel('${g.grupa}',${g.otvoreno})">Smanji broj</button>` : ''}
+        ${filled.length ? `<button class="sm" onclick="mExport(S.rows.filter(r=>r.grupa==='${g.grupa}'),'${jsq(op + ' ' + g.funkcija)}')">Izvezi</button>` : ''}
+      </div>
+      ${g.napomena ? `<div class="note">${esc(g.napomena)}</div>` : ''}`;
+    if (filled.length) {
+      h += `<div class="tw"><table><thead><tr><th style="width:1%">Kontaktiran</th><th>Ime i prezime</th><th>Provera</th><th>JMBG</th><th>Telefon</th><th>Mejl</th><th>Mesto</th><th>Obuka</th><th>Lični smeštaj</th><th>Lični prevoz</th><th>Daje</th><th>Komentar</th></tr></thead><tbody>`;
+      filled.forEach(r => {
+        h += `<tr><td style="text-align:center"><input type="checkbox" class="kchk" ${r.kontaktiran === 'Da' ? 'checked' : ''} onchange="setContact('${r.id}',this.checked)" title="Kontaktiran"></td>
+          <td><b>${esc(r.ime)} ${esc(r.prezime)}</b></td>
+          <td>${probChips(r)}</td>
+          <td>${esc(r.jmbg) || '<span class="mut">nema</span>'}</td><td>${esc(r.telefon)}</td><td>${esc(r.mejl)}</td>
+          <td>${esc(r.mesto)}</td><td>${esc(r.obuka)}</td><td>${esc(r.smestaj)}</td><td>${esc(r.prevoz)}</td><td class="mut">${esc(r.daje)}</td>
+          <td class="wrap">${r.komentar ? esc(r.komentar) + ' ' : ''}<button class="link" onclick="mComment('${r.id}')">${r.komentar ? 'izmeni' : 'dodaj'}</button></td></tr>`;
+      });
+      h += `</tbody></table></div>`;
+    }
+    if (g.otvoreno) h += `<div class="ft">Još <b>${g.otvoreno}</b> ${plural(g.otvoreno, 'mesto čeka', 'mesta čekaju', 'mesta čeka')} da ih neka opština popuni.</div>`;
+    h += `</div>`;
+  });
+  return h;
+}
+function modalHead(t, sub) { return `<div class="mhd"><h3>${t}</h3>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="mbd">`; }
+function mNewRequest() {
+  const c = S.cfg;
+  openModal(modalHead('Novi zahtev', `Opština ${esc(myOp())} traži kontrolore. Druge opštine će videti zahtev i popunjavati mesta.`) + `
+    <div class="grid">
+      <label>Funkcija<select id="nr-f">${opts(c.funkcije, c.funkcije[0])}</select></label>
+      <label>Broj ljudi<input id="nr-b" type="number" min="1" max="${c.maxMestaPoZahtevu}" value="1"></label>
+      <label>Prioritet<select id="nr-p">${opts(c.prioriteti, 'Srednji')}</select></label>
+      <label>Mogućnost glasanja *<select id="nr-g">${opts(c.glasanje, '', 'Izaberi')}</select></label>
+      <label class="full">Napomena (nije obavezno)<input id="nr-n" placeholder="npr. potrebni za BM u selima, obezbeđen smeštaj"></label>
+    </div><div id="m-err"></div>
+    <div class="actions"><button onclick="closeModal()">Otkaži</button><button class="red" onclick="doNewRequest()">Napravi zahtev</button></div></div>`);
+}
+function doNewRequest() {
+  const p = { funkcija: v('nr-f'), broj: v('nr-b'), prioritet: v('nr-p'), glasanje: v('nr-g'), napomena: v('nr-n') };
+  if (!p.glasanje) { document.getElementById('m-err').innerHTML = '<div class="err">Izaberi mogućnost glasanja.</div>'; return; }
+  act('api_createRequest', [p, null], document.getElementById('m-err'));
+}
+function mEditRequest(grupa) {
+  const g = groups(x => x.grupa === grupa)[0], c = S.cfg;
+  const canSplit = g.otvoreno > 0 && g.trazeno > 1;
+  openModal(modalHead('Izmeni zahtev', `${esc(g.opstina)} · ${g.trazeno} ${plural(g.trazeno, 'mesto', 'mesta', 'mesta')}, od toga ${g.otvoreno} ${plural(g.otvoreno, 'otvoreno', 'otvorena', 'otvorenih')}`) + `
+    <div class="grid">
+      <label>Funkcija<select id="er-f">${opts(c.funkcije, g.funkcija)}</select></label>
+      <label>Prioritet<select id="er-p">${opts(c.prioriteti, g.prioritet)}</select></label>
+      <label class="full">Mogućnost glasanja<select id="er-g">${opts(c.glasanje, g.glasanje, g.glasanje ? null : 'Izaberi')}</select></label>
+      <label class="full">Napomena<input id="er-n" value="${esc(g.napomena)}"></label>
+    </div>
+    ${canSplit ? `<div style="margin-top:16px;padding:12px 14px;background:#f6f8fb;border-radius:10px;border:1px solid var(--line)">
+      <div style="font-size:12px;font-weight:600;color:var(--mut);margin-bottom:8px">PRIMENI NA</div>
+      <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px"><input type="radio" name="er-sc" value="all" checked onchange="document.getElementById('er-nw').style.opacity=.45"> Ceo zahtev (svih ${g.trazeno} mesta)</label>
+      <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px;margin-top:8px"><input type="radio" name="er-sc" value="part" onchange="document.getElementById('er-nw').style.opacity=1"> Samo deo otvorenih mesta
+        <span id="er-nw" style="opacity:.45;display:inline-flex;align-items:center;gap:6px"><input id="er-k" type="number" min="1" max="${g.otvoreno}" value="${Math.max(1, Math.floor(g.otvoreno / 2))}" style="width:80px" onfocus="document.querySelector('input[name=er-sc][value=part]').checked=true;document.getElementById('er-nw').style.opacity=1"> od ${g.otvoreno}</span></label>
+      <div class="mut" style="font-size:12px;margin-top:8px">Deo se odvaja kao poseban zahtev sa novim podešavanjima. Već upisani ljudi ostaju u postojećem zahtevu.</div>
+    </div>` : ''}
+    <div id="m-err"></div>
+    <div class="actions"><button onclick="closeModal()">Otkaži</button><button class="primary" onclick="doEditRequest('${grupa}')">Sačuvaj</button></div></div>`);
+}
+function doEditRequest(grupa) {
+  const p = { funkcija: v('er-f'), prioritet: v('er-p'), glasanje: v('er-g'), napomena: v('er-n') };
+  const err = document.getElementById('m-err');
+  if (!p.glasanje) { err.innerHTML = '<div class="err">Izaberi mogućnost glasanja.</div>'; return; }
+  const part = document.querySelector('input[name=er-sc][value=part]');
+  const n = part && part.checked ? parseInt(v('er-k'), 10) || 0 : 0;
+  if (part && part.checked && n < 1) { err.innerHTML = '<div class="err">Upiši koliko mesta odvajaš.</div>'; return; }
+  act('api_updateRequest', [grupa, p, n], err);
+}
+function mAddSlots(grupa) {
+  openModal(modalHead('Dodaj mesta', 'Koliko još ljudi treba u ovom zahtevu?') + `
+    <label>Broj<input id="as-b" type="number" min="1" value="1"></label><div id="m-err"></div>
+    <div class="actions"><button onclick="closeModal()">Otkaži</button><button class="primary" onclick="act('api_createRequest',[{broj:v('as-b')},'${grupa}'],document.getElementById('m-err'))">Dodaj</button></div></div>`);
+}
+function mCancel(grupa, max) {
+  openModal(modalHead('Smanji broj', `Otkazuju se samo otvorena mesta (trenutno ${max}). Već unete osobe ostaju.`) + `
+    <label>Koliko mesta otkazati<input id="cn-b" type="number" min="1" max="${max}" value="1"></label><div id="m-err"></div>
+    <div class="actions"><button onclick="closeModal()">Nazad</button><button class="primary" onclick="act('api_cancelOpen',['${grupa}',v('cn-b')],document.getElementById('m-err'))">Otkaži mesta</button></div></div>`);
+}
+function setContact(id, checked) {
+  const r = S.rows.find(x => x.id === id);
+  act('api_setContact', [id, checked, r ? r.komentar : '']);
+}
+function mComment(id) {
+  const r = S.rows.find(x => x.id === id);
+  openModal(modalHead('Komentar', `${esc(r.ime)} ${esc(r.prezime)}`) + `
+    <label>Komentar<textarea id="cm-t" rows="4">${esc(r.komentar)}</textarea></label>
+    <label style="flex-direction:row;align-items:center;gap:8px;margin-top:12px;color:var(--ink)"><input type="checkbox" id="cm-k" ${r.kontaktiran === 'Da' ? 'checked' : ''}> ${kontaktLabel(r, true)}</label>
+    <div id="m-err"></div>
+    <div class="actions"><button onclick="closeModal()">Otkaži</button><button class="primary" onclick="act('api_setContact',['${id}',document.getElementById('cm-k').checked,v('cm-t')],document.getElementById('m-err'))">Sačuvaj</button></div></div>`);
+}
+// ---------- izvoz ----------
+const EX_HEAD = ['Region', 'Opština', 'Prioritet', 'Mogućnost glasanja', 'Funkcija', 'Ime', 'Prezime', 'JMBG',
+  'Mesto prebivališta', 'Adresa prebivališta', 'Broj telefona', 'Imejl adresa', 'Nivo obuke', 'Lični smeštaj', 'Lični prevoz',
+  'Kontaktiran', 'Komentar ciljane opštine', 'Opština koja daje', 'Provera'];
+function exRows(rows, onlyOk) {
+  return rows.filter(r => r.status === 'Popunjen' && (!onlyOk || r._ok))
+    .sort((a, b) => a.opstina.localeCompare(b.opstina, 'sr') || (a._row - b._row))
+    .map(r => [r.region, r.opstina, r.prioritet, r.glasanje, r.funkcija, r.ime, r.prezime, r.jmbg, r.mesto, r.adresa,
+      r.telefon, r.mejl, r.obuka, r.smestaj, r.prevoz, r.kontaktiran, r.komentar, r.daje, r._p.length ? r._p.map(p => p[0]).join(', ') : 'U redu']);
+}
+const EX = { rows: [], title: '' };
+function mExport(rows, title) {
+  EX.rows = rows; EX.title = title;
+  const n = rows.filter(r => r.status === 'Popunjen').length, ok = rows.filter(r => r._ok).length;
+  openModal(modalHead('Izvoz podataka', `${esc(title)}: ${n} ${plural(n, 'osoba', 'osobe', 'osoba')}, od toga ${ok} kompletno`) + `
+    <div class="filters" style="margin-bottom:10px">
+      <label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" id="ex-ok" onchange="exRefresh()"> Samo kompletni i ispravni</label>
+      <label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink)" title="Da Sheets/Excel ne obrišu nulu na početku JMBG-a i plus kod telefona"><input type="checkbox" id="ex-txt" checked onchange="exRefresh()"> JMBG i telefon kao tekst</label>
+    </div>
+    <textarea id="ex-t" rows="9" style="width:100%;font-family:ui-monospace,monospace;font-size:11.5px;white-space:pre" readonly></textarea>
+    <p class="mut" style="font-size:12px;margin:8px 0 0">Kolone su istim redom kao u staroj tabeli. "Kopiraj" pa nalepi u Google Sheets ili Excel, ili preuzmi CSV fajl.</p>
+    <div class="actions"><button onclick="closeModal()">Zatvori</button><button onclick="exCsv()">Preuzmi CSV</button><button class="primary" onclick="exCopy()">Kopiraj</button></div></div>`);
+  exRefresh();
+}
+function exData() { return exRows(EX.rows, document.getElementById('ex-ok').checked); }
+function exRefresh() {
+  const txt = document.getElementById('ex-txt').checked;
+  const tsv = [EX_HEAD].concat(exData().map(a => a.map((x, i) => {
+    let s = String(x == null ? '' : x).replace(/[\t\n\r]/g, ' ');
+    if (txt && (i === 7 || i === 10) && s) s = "'" + s;
+    return s;
+  }))).map(a => a.join('\t')).join('\n');
+  document.getElementById('ex-t').value = tsv;
+}
+async function exCopy() {
+  const ta = document.getElementById('ex-t'); const t = ta.value; let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { }
+  if (!ok) { ta.focus(); ta.select(); try { ok = document.execCommand('copy'); } catch (e) { } }
+  toast(ok ? 'Kopirano, sad nalepi u tabelu' : 'Tekst je označen, pritisni Ctrl+C', !ok);
+}
+function exCsv() {
+  const txt = document.getElementById('ex-txt').checked;
+  const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
+  const lines = [EX_HEAD.map(q).join(';')].concat(exData().map(a => a.map((x, i) => (txt && (i === 7 || i === 10) && x) ? '="' + x + '"' : q(x)).join(';')));
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = ('kontrolori-' + EX.title + '-' + new Date().toISOString().slice(0, 10)).replace(/[^\wčćžšđČĆŽŠĐ.-]+/g, '-') + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+// ---------- 2. Kome trebaju ljudi ----------
+function viewOtvoreni() {
+  const op = myOp(), f = S.f, q = f.q.trim().toLowerCase();
+  const all = groups(g => g.otvoreno > 0 && g.opstina !== op);
+  const gs = all.filter(g => (!S.region || g.region === S.region) && (!f.op || g.opstina === f.op) && (!f.funkcija || g.funkcija === f.funkcija) && (!f.prioritet || g.prioritet === f.prioritet) && (!q || (g.opstina + ' ' + g.napomena).toLowerCase().includes(q)))
+    .sort((a, b) => (PRI[a.prioritet] - PRI[b.prioritet]) || (b.otvoreno - a.otvoreno));
+  const sum = gs.reduce((a, g) => a + g.otvoreno, 0);
+  let h = `<div class="bar"><div><h2>Kome trebaju ljudi</h2><p class="lead">Izaberi opštinu na mapi ili u listi i dodaj čoveka kog vaša opština šalje.</p></div></div>`;
+  if (!all.length) return h + `<div class="empty">Trenutno nema otvorenih zahteva drugih opština.</div>`;
+  let list = `<div class="filters" style="margin-bottom:12px">
+      ${f.op ? `<span class="chip sel">${esc(f.op)}<button onclick="S.f.op='';render()" title="Poništi">×</button></span>` : ''}
+      <select onchange="setRegion(this.value)">${opts(regions(), S.region, 'Svi regioni')}</select>
+      <select onchange="S.f.funkcija=this.value;render()">${opts(S.cfg.funkcije, f.funkcija, 'Sve funkcije')}</select>
+      <select onchange="S.f.prioritet=this.value;render()">${opts(S.cfg.prioriteti, f.prioritet, 'Svi prioriteti')}</select>
+      <input placeholder="Traži opštinu ili napomenu" value="${esc(f.q)}" onchange="S.f.q=this.value;render()" style="flex:1;min-width:160px">
+    </div>`;
+  if (!gs.length) list += `<div class="empty">Nema zahteva za izabrane filtere.</div>`;
+  else {
+    list += `<p class="mut" style="margin:0 0 10px">${gs.length} ${plural(gs.length, 'zahtev', 'zahteva', 'zahteva')}, ukupno <b style="color:var(--red)">${sum}</b> ${plural(sum, 'slobodno mesto', 'slobodna mesta', 'slobodnih mesta')}.</p>`;
+    list += `<div class="card"><div class="tw"><table><thead><tr><th>Opština</th><th>Funkcija</th><th>Prioritet</th><th>Napomena</th><th class="num">Fali</th><th></th></tr></thead><tbody>`;
+    gs.forEach(g => {
+      list += `<tr class="${f.op === g.opstina ? 'hl' : ''}"><td><b>${esc(g.opstina)}</b><div class="mut" style="font-size:12px">${esc(g.region)}${g.glasanje ? ' · ' + esc(g.glasanje) : ''}</div></td>
+        <td>${esc(g.funkcija)}</td><td><span class="chip pri-${esc(g.prioritet)}">${esc(g.prioritet)}</span></td>
+        <td class="wrap mut">${esc(g.napomena)}</td>
+        <td class="num"><span class="big" style="color:var(--red)">${g.otvoreno}</span> <span class="mut">/ ${g.trazeno}</span></td>
+        <td><button class="sm primary" onclick="mPerson(null,'${g.grupa}')">Dodaj osobu</button></td></tr>`;
+    });
+    list += `</tbody></table></div></div>`;
+  }
+  return h + `<div class="split"><div class="sticky">${mapBlock('map-ot', 'Gde se traže ljudi')}</div><div>${list}</div></div>`;
+}
+
+// ---------- 3. Ljudi koje dajemo ----------
+function viewLjudi() {
+  const op = myOp();
+  const rs = S.rows.filter(r => r.status === 'Popunjen' && r.daje === op).sort((a, b) => (a.prezime + a.ime).localeCompare(b.prezime + b.ime, 'sr'));
+  let h = `<div class="bar"><div><h2>Ljudi koje daje opština ${esc(op)}</h2><p class="lead">Ovde ispravljaš podatke svojih ljudi ili ih povlačiš.</p></div><span class="sp"></span><button class="primary" onclick="S.tab='otvoreni';render()">Dodaj novu osobu</button></div>`;
+  if (!rs.length) return h + `<div class="empty">Opština ${esc(op)} još nije dala nijednog čoveka.<br>Otvori "Kome trebaju ljudi" i izaberi kome šaljete.</div>`;
+  const bad = rs.filter(r => r._p.length).length;
+  h += `<div class="kpis"><div class="kpi"><div class="v">${rs.length}</div><div class="l">ukupno datih ljudi</div></div>
+    <div class="kpi green"><div class="v">${rs.length - bad}</div><div class="l">podaci u redu</div></div>
+    <div class="kpi ${bad ? 'red' : 'green'}"><div class="v">${bad}</div><div class="l">treba dopuniti ili ispraviti</div></div></div>`;
+  h += `<div class="card"><div class="tw"><table><thead><tr><th>Ime i prezime</th><th>JMBG</th><th>Telefon</th><th>Funkcija</th><th>Obuka</th><th>Provera</th><th>Ide u</th><th></th></tr></thead><tbody>`;
+  rs.sort((a, b) => b._p.length - a._p.length).forEach(r => {
+    h += `<tr><td><b>${esc(r.ime)} ${esc(r.prezime)}</b></td><td>${esc(r.jmbg) || '<span class="mut">nema</span>'}</td><td>${esc(r.telefon)}</td>
+      <td>${esc(r.funkcija)}</td><td>${esc(r.obuka)}</td><td>${probChips(r)}</td><td class="mut">${esc(r.opstina)}</td>
+      <td><button class="sm" onclick="mPerson('${r.id}')">Izmeni</button> <button class="sm danger" onclick="mRelease('${r.id}')">Povuci</button></td></tr>`;
+  });
+  return h + `</tbody></table></div></div>`;
+}
+function mRelease(id) {
+  const r = S.rows.find(x => x.id === id);
+  openModal(modalHead('Povući osobu?', `${esc(r.ime)} ${esc(r.prezime)} se uklanja iz zahteva opštine ${esc(r.opstina)}, a mesto se ponovo otvara za druge.`) + `
+    <div id="m-err"></div>
+    <div class="actions" style="margin-top:4px"><button onclick="closeModal()">Nazad</button><button class="red" onclick="act('api_release',['${id}'],document.getElementById('m-err'))">Povuci</button></div></div>`);
+}
+
+// ---------- forma za osobu ----------
+function mPerson(id, grupa) {
+  const r = id ? S.rows.find(x => x.id === id) : {};
+  const g = grupa ? groups(x => x.grupa === grupa)[0] : null;
+  const title = id ? 'Izmena podataka' : 'Dodaj osobu';
+  const sub = id ? `${esc(r.funkcija)} za opštinu ${esc(r.opstina)}` : `${esc(g.funkcija)} za opštinu <b style="color:#fff">${esc(g.opstina)}</b> · šalje opština ${esc(myOp())}`;
+  const yn = ['Da', 'Ne'];
+  openModal(modalHead(title, sub) + `
+    <div class="grid">
+      <label>Ime *<input id="p-ime" value="${esc(r.ime)}"></label>
+      <label>Prezime *<input id="p-prezime" value="${esc(r.prezime)}"></label>
+      <label>JMBG<input id="p-jmbg" inputmode="numeric" maxlength="13" value="${esc(r.jmbg)}" oninput="hintJmbg('${id || ''}')"><span class="hint" id="h-jmbg"></span></label>
+      <label>Telefon<input id="p-telefon" inputmode="tel" value="${esc(r.telefon)}" oninput="hintTel()" placeholder="06x xxx xxxx"><span class="hint" id="h-tel"></span></label>
+      <label class="full">Mejl<input id="p-mejl" type="email" value="${esc(r.mejl)}"></label>
+      <label>Mesto prebivališta<input id="p-mesto" value="${esc(r.mesto)}"></label>
+      <label>Adresa prebivališta<input id="p-adresa" value="${esc(r.adresa)}"></label>
+      <label>Nivo obuke<select id="p-obuka">${opts(S.cfg.obuka, r.obuka, 'Nije uneto')}</select></label>
+      <span></span>
+      <label>Lični smeštaj<select id="p-smestaj">${opts(yn, r.smestaj, 'Nije uneto')}</select></label>
+      <label>Lični prevoz<select id="p-prevoz">${opts(yn, r.prevoz, 'Nije uneto')}</select></label>
+    </div>
+    <div id="m-err"></div>
+    <div class="actions"><button onclick="closeModal()">Otkaži</button><button class="primary" onclick="doPerson('${id || ''}','${grupa || ''}')">${id ? 'Sačuvaj' : 'Dodaj'}</button></div></div>`);
+  hintJmbg(id || ''); hintTel();
+  document.getElementById('p-ime').focus();
+}
+function hintJmbg(id) {
+  const val = v('p-jmbg'), el = document.getElementById('h-jmbg');
+  if (!val) { el.className = 'hint warn'; el.textContent = 'Može i kasnije, ali bez JMBG-a unos nije kompletan'; return; }
+  const c = checkJmbg(val);
+  if (!c.ok) { el.className = 'hint bad'; el.textContent = c.msg; return; }
+  const dup = S.rows.find(r => r.status !== 'Otkazan' && r.jmbg === c.value && r.id !== id);
+  if (dup) { el.className = 'hint bad'; el.textContent = `Već uneto: ${dup.ime} ${dup.prezime} (ide u ${dup.opstina})`; return; }
+  el.className = 'hint ok'; el.textContent = `✓ Ispravan, rođen ${c.born} (${c.age} god.)`;
+}
+function hintTel() {
+  const val = v('p-telefon'), el = document.getElementById('h-tel');
+  if (!val) { el.className = 'hint warn'; el.textContent = 'Bez telefona unos nije kompletan'; return; }
+  if (phoneOk(val)) { el.className = 'hint ok'; el.textContent = '✓ ' + normPhone(val); }
+  else { el.className = 'hint warn'; el.textContent = 'Neobičan format, proveri broj'; }
+}
+function doPerson(id, grupa) {
+  const p = {};
+  ['ime', 'prezime', 'jmbg', 'telefon', 'mejl', 'mesto', 'adresa', 'obuka', 'smestaj', 'prevoz'].forEach(k => p[k] = v('p-' + k));
+  const err = document.getElementById('m-err');
+  if (!p.ime.trim() || !p.prezime.trim()) { err.innerHTML = '<div class="err">Ime i prezime su obavezni.</div>'; return; }
+  if (p.jmbg) { const c = checkJmbg(p.jmbg); if (!c.ok) { err.innerHTML = `<div class="err">JMBG: ${esc(c.msg)}</div>`; return; } }
+  if (p.mejl && !emailOk(p.mejl)) { err.innerHTML = '<div class="err">Mejl adresa nije ispravna.</div>'; return; }
+  if (id) act('api_updatePerson', [id, p], err);
+  else act('api_fill', [grupa, p], err);
+}
+
+// ---------- 4. Pregled i mapa ----------
+function viewPregled() {
+  const gs = groups();
+  const byOp = {};
+  gs.forEach(g => {
+    const o = byOp[g.opstina] || (byOp[g.opstina] = { opstina: g.opstina, region: g.region, t: 0, p: 0, k: 0, c: 0, groups: [] });
+    o.t += g.trazeno; o.p += g.popunjeno; o.k += g.kompletno; o.c += g.kontaktirano; o.groups.push(g);
+  });
+  const list = Object.values(byOp).filter(o => !S.region || o.region === S.region)
+    .sort((a, b) => (b.t - b.p) - (a.t - a.p) || a.opstina.localeCompare(b.opstina, 'sr'));
+  const tot = list.reduce((a, o) => (a.t += o.t, a.p += o.p, a.k += o.k, a.c += o.c, a), { t: 0, p: 0, k: 0, c: 0 });
+  const probs = S.rows.filter(r => r.status === 'Popunjen' && r._p.some(p => p[1] === 'bad') && (!S.region || r.region === S.region));
+  let h = `<div class="bar"><div><h2>Pregled${S.region ? ': region ' + esc(S.region) : ' cele mreže'}</h2><p class="lead">Klikni opštinu na mapi ili u tabeli da vidiš ko je dodeljen.</p></div><span class="sp"></span>
+    ${isAdmin() ? `<button onclick="mExport(S.rows.filter(r=>!S.region||r.region===S.region),S.region||'cela mreža')">⤓ Izvezi${S.region ? ' region' : ' sve'}</button>` : ''}
+    ${myRegion() ? `<button onclick="mExport(S.rows.filter(r=>r.region===myRegion()),'region '+myRegion())">⤓ Izvezi region ${esc(myRegion())}</button>` : ''}
+    <select onchange="setRegion(this.value)">${opts(regions(), S.region, 'Svi regioni')}</select></div>
+    <div class="kpis">
+      <div class="kpi"><div class="v">${tot.t}</div><div class="l">traženo</div></div>
+      <div class="kpi"><div class="v">${tot.p}</div><div class="l">popunjeno</div></div>
+      <div class="kpi red"><div class="v">${tot.t - tot.p}</div><div class="l">još fali</div></div>
+      <div class="kpi green"><div class="v">${tot.k}</div><div class="l">kompletno i ispravno</div></div>
+      <div class="kpi amber"><div class="v">${tot.c}</div><div class="l">kontaktirano</div></div>
+    </div>`;
+  let right = '';
+  if (probs.length) {
+    right += `<div class="card"><div class="hd"><h3 style="color:var(--red)">Greške koje treba ispraviti (${probs.length})</h3></div><div class="tw"><table><thead><tr><th>Osoba</th><th>Problem</th><th>Ispravlja</th><th>Ide u</th></tr></thead><tbody>`;
+    probs.forEach(r => { right += `<tr><td>${esc(r.ime)} ${esc(r.prezime)}<div class="mut" style="font-size:12px">${esc(r.jmbg)}</div></td><td>${probChips(r)}</td><td><b>${esc(r.daje)}</b></td><td>${esc(r.opstina)}</td></tr>`; });
+    right += `</tbody></table></div></div>`;
+  }
+  if (!list.length) right += `<div class="empty">Još nema zahteva${S.region ? ' u ovom regionu' : ''}.</div>`;
+  else {
+    right += `<div class="card"><div class="tw"><table><thead><tr><th>Opština</th><th class="num">Traženo</th><th class="num">Popunj.</th><th class="num">Fali</th><th class="num">Kompl.</th><th>Napredak</th></tr></thead><tbody>`;
+    list.forEach(o => {
+      const open = S.pregledOpen[o.opstina];
+      right += `<tr class="click${open ? ' hl' : ''}" data-op="${esc(o.opstina)}" onclick="S.pregledOpen['${jsq(o.opstina)}']=!S.pregledOpen['${jsq(o.opstina)}'];render()">
+        <td><b>${open ? '▾' : '▸'} ${esc(o.opstina)}</b><div class="mut" style="font-size:12px">${esc(o.region)}</div></td>
+        <td class="num">${o.t}</td><td class="num">${o.p}</td><td class="num">${o.t - o.p ? `<span class="big" style="color:var(--red)">${o.t - o.p}</span>` : '<span class="chip ok">0</span>'}</td>
+        <td class="num">${o.k}</td><td>${pctBar(o.k, o.p, o.t)}</td></tr>`;
+      if (open) {
+        o.groups.forEach(g => {
+          const filled = g.rows.filter(r => r.status === 'Popunjen');
+          right += `<tr><td colspan="6" style="background:#fafbfd;white-space:normal;padding:10px 16px">
+            <span class="chip">${esc(g.funkcija)}</span> <span class="chip pri-${esc(g.prioritet)}">${esc(g.prioritet)}</span> <span class="stats">${g.popunjeno}/${g.trazeno} popunjeno</span>
+            ${filled.length ? '<div style="margin-top:8px">' + filled.map(r => `<div style="padding:3px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>${esc(r.ime)} ${esc(r.prezime)}</b> <span class="mut">daje ${esc(r.daje)}${r.telefon ? ' · ' + esc(r.telefon) : ''}</span> ${probChips(r)} ${r.kontaktiran === 'Da' ? `<span class="chip ok">${kontaktLabel(r).toLowerCase()}</span>` : ''}</div>`).join('') + '</div>' : '<div class="mut" style="margin-top:6px">Još niko nije dodeljen.</div>'}
+          </td></tr>`;
+        });
+      }
+    });
+    right += `</tbody></table></div></div>`;
+  }
+  return h + `<div class="split"><div class="sticky">${mapBlock('map-pr', 'Mapa')}</div><div>${right}</div></div>`;
+}
+
+
+// ---------- 5. Pristup (admin) ----------
+function normName(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/[^a-z0-9]/g, ''); }
+function guessOp(s) {
+  const n = normName(s); if (!n) return '';
+  const ex = S.opstine.find(o => normName(o.opstina) === n); if (ex) return ex.opstina;
+  const part = S.opstine.find(o => n.includes(normName(o.opstina)) || normName(o.opstina).includes(n));
+  return part ? part.opstina : '';
+}
+async function loadAccess() {
+  try { S.acc = await call('api_adminAccess'); S.pending = S.acc.zahtevi.filter(z => !z.status).length; }
+  catch (e) { S.acc = { error: errMsg(e) }; }
+  if (S.tab === 'pristup') render();
+}
+async function accAct(fn, args, errEl) {
+  busy(true);
+  try { S.acc = await call(fn, ...args); S.pending = S.acc.zahtevi.filter(z => !z.status).length; closeModal(); render(); toast('Sačuvano'); }
+  catch (e) { const m = errMsg(e); if (errEl) errEl.innerHTML = `<div class="err">${esc(m)}</div>`; else toast(m, true); }
+  finally { busy(false); }
+}
+function viewPristup() {
+  let h = `<div class="bar"><div><h2>Pristup aplikaciji</h2><p class="lead">Ko ima pristup i u ime koje opštine radi.</p></div><span class="sp"></span>
+    <button onclick="S.acc=null;render()">Osveži</button><button class="primary" onclick="mAddUser()">+ Dodaj korisnika</button></div>`;
+  if (!S.acc) { setTimeout(loadAccess, 0); return h + '<div class="loading">Učitavam…</div>'; }
+  if (S.acc.error) return h + `<div class="err">${esc(S.acc.error)}</div>`;
+  const A = S.acc;
+  if (!A.formaPodesena) h += `<div class="card"><div class="note" style="border:0;line-height:1.6"><b style="color:var(--ink)">Kako stižu zahtevi:</b> ko nema pristup, u aplikaciji klikne "Zatraži pristup" i na Google stranici "Request access". Tebi stiže Google mejl "... is requesting access". Klikni <b>Share</b> (Deli), izaberi <b>Editor</b> i potvrdi. Kad osoba sledeći put otvori aplikaciju, sama izabere opštinu, a ti joj ovde po potrebi dodeliš region.</div></div>`;
+  const pend = A.zahtevi.filter(z => !z.status), done = A.zahtevi.filter(z => z.status);
+  if (A.formaPodesena) h += `<div class="card"><div class="hd"><h3>Zahtevi na čekanju</h3>${pend.length ? `<span class="chip bad">${pend.length}</span>` : ''}</div>`;
+  if (!A.formaPodesena) { }
+  else if (!pend.length) h += `<div class="ft">Nema novih zahteva.</div>`;
+  else {
+    h += `<div class="tw"><table><thead><tr><th>Vreme</th><th>Mejl</th><th>Ime</th><th>Opština (upisao)</th><th>Napomena</th><th></th></tr></thead><tbody>`;
+    pend.forEach(z => {
+      h += `<tr><td class="mut">${esc(z.vreme)}</td><td><b>${esc(z.email)}</b>${z.imaPristup ? ' <span class="chip ok">već ima pristup</span>' : ''}</td><td>${esc(z.ime)}</td><td>${esc(z.opstina)}</td><td class="wrap mut">${esc(z.napomena)}</td>
+        <td><button class="sm primary" onclick="mApprove(${z.row})">Odobri</button> <button class="sm danger" onclick="accAct('api_reject',[${z.row}])">Odbij</button></td></tr>`;
+    });
+    h += `</tbody></table></div>`;
+  }
+  if (A.formaPodesena) h += `</div>`;
+  const ks = A.korisnici.slice().sort((a, b) => (!!b.pristup - !!a.pristup) || (a.opstina || 'ž').localeCompare(b.opstina || 'ž', 'sr') || a.email.localeCompare(b.email));
+  const aktivni = ks.filter(k => k.pristup).length;
+  h += `<div class="card"><div class="hd"><h3>Korisnici</h3><span class="stats">${aktivni} sa pristupom</span></div><div class="tw"><table><thead><tr><th>Mejl</th><th>Ime</th><th>Opština</th><th>Uloga</th><th>Pristup</th><th></th></tr></thead><tbody>`;
+  ks.forEach(k => {
+    const me = k.email === A.ja;
+    h += `<tr><td><b>${esc(k.email)}</b>${me ? ' <span class="mut">(ti)</span>' : ''}</td><td>${esc(k.ime) || '<span class="mut">nije uneto</span>'}</td><td>${esc(k.opstina) || '<span class="mut">nije izabrana</span>'}</td>
+      <td>${k.admin ? '<span class="chip sel">admin</span>' : k.region ? `<span class="chip" style="background:var(--bluebg);color:var(--navy2)">koordinator ${esc(k.region)}</span>` : '<span class="mut">korisnik</span>'}</td>
+      <td>${k.pristup === 'vlasnik' ? '<span class="chip ok">vlasnik</span>' : k.pristup ? '<span class="chip ok">ima</span>' : '<span class="chip">nema</span>'}</td>
+      <td>${k.nijeRegistrovan ? '<span class="mut" style="font-size:12px">registruje se pri prvom ulasku</span> ' : `<button class="sm" onclick="mEditUser('${jsq(k.email)}')">Izmeni</button> `}${k.pristup && !me && k.pristup !== 'vlasnik' ? `<button class="sm danger" onclick="mRevoke('${jsq(k.email)}')">Ukloni pristup</button>` : ''}${!k.pristup ? `<button class="sm" onclick="mEditUser('${jsq(k.email)}',true)">Vrati pristup</button>` : ''}</td></tr>`;
+  });
+  h += `</tbody></table></div></div>`;
+  if (done.length) {
+    h += `<details class="card"><summary style="padding:14px 16px;cursor:pointer;font-weight:600">Ranije odluke (${done.length})</summary><div class="tw"><table><thead><tr><th>Mejl</th><th>Ime</th><th>Opština</th><th>Odluka</th><th>Ko</th><th>Kada</th></tr></thead><tbody>`;
+    done.slice().reverse().forEach(z => { h += `<tr><td>${esc(z.email)}</td><td>${esc(z.ime)}</td><td>${esc(z.opstina)}</td><td><span class="chip ${z.status === 'Odobreno' ? 'ok' : 'bad'}">${esc(z.status)}</span></td><td class="mut">${esc(z.odlucio)}</td><td class="mut">${esc(z.vremeOdluke)}</td></tr>`; });
+    h += `</tbody></table></div></details>`;
+  }
+  return h;
+}
+function userFields(ime, op, admin, emailField, reg) {
+  return `<div class="grid">
+    ${emailField ? `<label class="full">Mejl (Google nalog)<input id="u-mejl" type="email" placeholder="ime@gmail.com"></label>` : ''}
+    <label>Ime i prezime<input id="u-ime" value="${esc(ime)}"></label>
+    <label>Opština<select id="u-op">${opsOptions(op, true)}</select></label>
+    <label class="full">Regionalni koordinator (može da radi u ime svih opština regiona)<select id="u-reg">${opts(regions(), reg || '', 'Ne')}</select></label>
+    <label class="full" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="u-adm" ${admin ? 'checked' : ''}> Admin (vidi karticu Pristup, može da radi u ime svih opština)</label>
+  </div><div id="m-err"></div>`;
+}
+function mApprove(row) {
+  const z = S.acc.zahtevi.find(x => x.row === row);
+  const g = guessOp(z.opstina);
+  openModal(modalHead('Odobri pristup', `${esc(z.email)}${z.opstina ? ' · upisao opštinu: ' + esc(z.opstina) : ''}`) + userFields(z.ime, g, false) + `
+    <p class="mut" style="font-size:12px;margin:12px 0 0">Mejl se dodaje u deljenje tabele i korisnik se registruje sa izabranom opštinom. Kad sledeći put otvori link, radi odmah.</p>
+    <div class="actions"><button onclick="closeModal()">Otkaži</button><button class="primary" onclick="accAct('api_approve',[${row},v('u-ime'),v('u-op'),document.getElementById('u-adm').checked,v('u-reg')],document.getElementById('m-err'))">Odobri</button></div></div>`);
+}
+function mAddUser() {
+  openModal(modalHead('Dodaj korisnika', 'Bez forme: upiši mejl i opštinu, i odmah dobija pristup.') + userFields('', '', false, true) + `
+    <div class="actions"><button onclick="closeModal()">Otkaži</button><button class="primary" onclick="accAct('api_addUser',[v('u-mejl'),v('u-ime'),v('u-op'),document.getElementById('u-adm').checked,v('u-reg')],document.getElementById('m-err'))">Dodaj</button></div></div>`);
+}
+function mEditUser(email, restore) {
+  const k = S.acc.korisnici.find(x => x.email === email);
+  openModal(modalHead(restore ? 'Vrati pristup' : 'Izmeni korisnika', esc(email)) + userFields(k.ime, k.opstina, k.admin, false, k.region) + `
+    <div class="actions"><button onclick="closeModal()">Otkaži</button><button class="primary" onclick="accAct('${restore ? 'api_addUser' : 'api_updateUser'}',['${jsq(email)}',v('u-ime'),v('u-op'),document.getElementById('u-adm').checked,v('u-reg')],document.getElementById('m-err'))">${restore ? 'Vrati pristup' : 'Sačuvaj'}</button></div></div>`);
+}
+function mRevoke(email) {
+  openModal(modalHead('Ukloniti pristup?', esc(email)) + `<p style="margin:0">Mejl se uklanja iz deljenja tabele i od sledećeg otvaranja vidi samo "Nemaš pristup". Podaci koje je uneo ostaju.</p>
+    <div id="m-err"></div><div class="actions"><button onclick="closeModal()">Nazad</button><button class="red" onclick="accAct('api_revoke',['${jsq(email)}'],document.getElementById('m-err'))">Ukloni pristup</button></div></div>`);
+}
+
+// ---------- modal ----------
+function v(id) { const e = document.getElementById(id); return e ? e.value : ''; }
+function openModal(html) {
+  document.getElementById('modal').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;
+}
+function closeModal() { document.getElementById('modal').innerHTML = ''; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+boot();
+</script>
+</body>
+</html>

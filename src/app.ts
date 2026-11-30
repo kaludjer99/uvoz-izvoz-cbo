@@ -1,0 +1,35 @@
+// API aplikacija (Hono). Na Pages je pokrece functions/api/[[route]].ts, a testovi je zovu direktno.
+// Svaki zahtev: bezbedno okruzenje → Origin → korisnik iz sesije → ruta (status, uloga, validacija, upis, audit).
+import { Hono } from 'hono';
+import type { AppEnv } from './types';
+import { envFailure, originProblem, withSecurityHeaders } from './guard';
+import { loadUser } from './authz/context';
+import { HttpError } from './lib/errors';
+import { auth } from './routes/auth';
+import { me } from './routes/me';
+
+const app = new Hono<AppEnv>().basePath('/api');
+
+app.use('*', async (c, next) => {
+  const bad = envFailure(c.env);
+  if (bad) return withSecurityHeaders(bad, true);
+  const o = originProblem(c.req.raw);
+  if (o) return withSecurityHeaders(Response.json({ error: o }, { status: 403 }), true);
+  c.set('user', await loadUser(c.env, c.req.raw));
+  await next();
+  c.res = withSecurityHeaders(c.res, true);
+});
+
+app.route('/auth', auth);
+app.route('/me', me);
+
+app.notFound(c => c.json({ error: 'Nepostojeća adresa.' }, 404));
+
+app.onError((err, c) => {
+  if (err instanceof HttpError) return c.json({ error: err.message, ...err.extra }, err.status as 400);
+  // U log ide samo poruka, bez tela zahteva (moze sadrzati licne podatke).
+  console.error('Greška na serveru:', err instanceof Error ? err.message : String(err));
+  return c.json({ error: 'Greška na serveru. Pokušaj ponovo.' }, 500);
+});
+
+export default app;

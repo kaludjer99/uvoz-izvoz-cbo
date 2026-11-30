@@ -1,0 +1,38 @@
+/* Stranica za prijavu, zahtev za pristup i postavljanje lozinke. */
+body.auth {
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(107, 90, 232, .28), transparent 60%),
+    radial-gradient(700px 400px at -10% 110%, rgba(193, 18, 31, .10), transparent 60%),
+    linear-gradient(160deg, var(--navy) 0%, #1b2450 55%, #2a2366 100%);
+  background-attachment: fixed;
+  display: flex; align-items: flex-start; justify-content: center;
+}
+.auth-wrap { width: 100%; max-width: 440px; padding: 48px 16px 40px; display: flex; flex-direction: column; gap: 22px; }
+.auth-brand { display: flex; align-items: center; gap: 12px; color: #fff; }
+.auth-brand .logo {
+  width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--violet), #8f7ff0); box-shadow: 0 6px 20px rgba(107, 90, 232, .45);
+}
+.auth-brand .logo svg { width: 24px; height: 24px; }
+.auth-brand b { display: block; font-size: 18px; letter-spacing: -.01em; }
+.auth-brand small { display: block; color: #b9c0dd; font-size: 13px; }
+.auth-card { padding: 28px; display: flex; flex-direction: column; gap: 16px; box-shadow: var(--sh-lg); border: 0; }
+.auth-card h1 { margin: 0 0 4px; font-size: 22px; }
+.auth-card p { margin: 0; }
+.auth-btn { width: 100%; padding: 12px 16px; font-size: 15px; }
+.auth-note { text-align: center; margin: 0; }
+.auth-foot { color: #9aa3c7; font-size: 12px; text-align: center; margin: 0; }
+.pw { position: relative; }
+.pw input { padding-right: 44px; }
+.pw .eye {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 36px; height: 36px; border: 0; background: none; cursor: pointer; color: var(--mut); border-radius: 8px;
+  display: grid; place-items: center;
+}
+.pw .eye:hover { color: var(--violet); }
+.pw .eye svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pw .eye .c { display: none; }
+.pw.show .eye .o { display: none; }
+.pw.show .eye .c { display: inline; }
+@media (max-width: 480px) { .auth-wrap { padding-top: 28px; } .auth-card { padding: 22px; } }

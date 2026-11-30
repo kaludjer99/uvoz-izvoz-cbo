@@ -1,0 +1,24 @@
+{
+  "name": "izvoz-cbo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler pages dev --port 8788",
+    "db:local": "wrangler d1 migrations apply izvoz-cbo --local",
+    "db:remote": "wrangler d1 migrations apply izvoz-cbo --remote",
+    "pozivnica": "node scripts/pozivnica.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/check-text.mjs && vitest run",
+    "deploy": "wrangler pages deploy public"
+  },
+  "dependencies": {
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.1",
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.1"
+  }
+}
