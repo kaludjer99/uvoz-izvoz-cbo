@@ -466,11 +466,33 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--ink); }
 th:hover .col-rs::after { background: var(--ink-3); }
 .col-rs:hover::after { background: var(--violet); width: 2px; left: 3.5px; top: 0; bottom: 0; }
 body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none !important; }
-/* kad korisnik podesi sirine: sadrzaj se prelama umesto da se seče */
+/* kad korisnik podesi sirine: predugacak tekst se skracuje sa tri tacke (ceo tekst u opisu na prelazu misa) */
 table.cols-set { table-layout: fixed; }
-table.cols-set td { white-space: normal; overflow-wrap: anywhere; max-width: none !important; min-width: 0 !important; }
-table.cols-set td.trunc { overflow: visible; text-overflow: clip; }
+table.cols-set td { white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; max-width: none !important; min-width: 0 !important; }
+table.cols-set td .sub, table.cols-set td small, table.cols-set td b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.cols-set td .probs, table.cols-set td .cell-ic { flex-wrap: nowrap; overflow: hidden; }
+table.cols-set th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @container app (max-width: 700px) {
   table.cols-set { width: 100% !important; table-layout: auto; }
   .col-rs, .sort-ic { display: none; }
+}
+
+/* Moji zahtevi: klik na osobu otvara prozor sa svim podacima */
+.people tr.person-row { cursor: pointer; }
+.people tr.person-row:hover td { background: var(--violet-soft); }
+.pname { all: unset; cursor: pointer; color: var(--ink); border-radius: 4px; }
+.pname:hover b, .pname:focus-visible b { color: var(--violet-ink); text-decoration: underline; text-underline-offset: 3px; }
+.pname:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.pv { display: flex; flex-direction: column; gap: 10px; }
+.pv-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pv-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.pv-h { margin: 8px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
+.pv .kv { grid-template-columns: 170px 1fr; }
+.pv .kv dd .sub { display: block; font-weight: 500; color: var(--ink-3); font-size: 12.5px; }
+.pv-com { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-2); white-space: pre-wrap; }
+.bad-txt { color: var(--red-ink) !important; }
+@container app (max-width: 700px) {
+  .pv .kv { grid-template-columns: 1fr; gap: 2px 0; }
+  .pv .kv dt { margin-top: 8px; font-size: 12px; }
+  .pv-quick .btn { flex: 1 1 100%; min-height: 46px; justify-content: center; }
 }

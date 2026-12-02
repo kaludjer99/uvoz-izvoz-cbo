@@ -177,9 +177,20 @@ function scan() {
   document.querySelectorAll('table:not([data-enh])').forEach(enhance);
 }
 
+// skracen tekst (tri tacke): ceo sadrzaj celije se vidi u opisu kad se misem predje preko nje
+function showFull(e) {
+  const td = e.target.closest && e.target.closest('td');
+  if (!td || td.title || !td.closest('table[data-enh]')) return;
+  const cut = td.scrollWidth > td.clientWidth + 1 || [...td.querySelectorAll('.sub, b, small')].some(x => x.scrollWidth > x.clientWidth + 1);
+  if (!cut) return;
+  const txt = td.innerText.trim().replace(/\s*\n\s*/g, ' · ');
+  if (txt) { td.title = txt; td.addEventListener('mouseleave', () => td.removeAttribute('title'), { once: true }); }
+}
+
 /** Pokrece se jednom: svaka tabela koja se pojavi na stranici dobija sortiranje i sirenje kolona. */
 export function initTables() {
   // povratni poziv posmatraca je mikrozadatak: tabela se sredi pre iscrtavanja, bez treptanja
+  document.addEventListener('mouseover', showFull);
   new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
   scan();
 }

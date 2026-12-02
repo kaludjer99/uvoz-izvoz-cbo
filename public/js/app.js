@@ -360,6 +360,8 @@ document.addEventListener('click', e => {
   }
   const a = e.target.closest('[data-act]');
   if (!a) return;
+  // red tabele sa akcijom: stikla, link ili polje u redu rade svoje (ne otvaraju prozor reda)
+  if (a.tagName === 'TR' && e.target.closest('input, label, a, select, textarea')) return;
   const fn = CORE[a.dataset.act] || ACTIONS[a.dataset.act];
   if (fn) { if (a.tagName !== 'INPUT') e.preventDefault(); fn(a, e); }
 });

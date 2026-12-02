@@ -1,5 +1,6 @@
 // 1. Moji zahtevi: SVI zahtevi opstine iz "Radim kao", bez obzira ko ih je napravio (kao viewZahtevi u Index.html).
-import { $, esc, fmtDate, formError, icon, iconBtn, openModal, plural, stateIcon } from '../ui.js';
+import { $, copyText, esc, fmtDate, formError, icon, iconBtn, openModal, plural, stateIcon } from '../ui.js';
+import { checkJmbg } from '../../shared/validators.js';
 import { CONFIG, PRI_CHIP, S, canRequester, groups, kontaktLabel, myOpName, pctBar, probChips, sortGroups } from '../state.js';
 import { act } from '../app.js';
 import { exportModal } from '../export.js';
@@ -22,10 +23,10 @@ function kpis(gs) {
 
 function personRow(r, can) {
   const id = 'k-' + r.id;
-  return `<tr class="${r.kontaktiran === 'Da' ? 'is-contacted' : ''}">
+  return `<tr class="person-row${r.kontaktiran === 'Da' ? ' is-contacted' : ''}" data-act="person-view" data-id="${esc(r.id)}">
     <td class="c-check"><label class="sr-only" for="${id}">${esc(kontaktLabel(r, true))}: ${esc(r.ime)} ${esc(r.prezime)}</label>
       <input type="checkbox" class="check" id="${id}" data-change="contact" data-id="${esc(r.id)}" ${r.kontaktiran === 'Da' ? 'checked' : ''} ${can ? '' : 'disabled'} title="${esc(kontaktLabel(r, true))}"></td>
-    <td class="name"><b>${esc(r.ime)} ${esc(r.prezime)}</b><small>daje ${esc(r.daje)}</small></td>
+    <td class="name"><button type="button" class="pname" data-act="person-view" data-id="${esc(r.id)}" title="Otvori sve podatke o osobi"><b>${esc(r.ime)} ${esc(r.prezime)}</b></button><small>daje ${esc(r.daje)}</small></td>
     <td class="probs-cell">${probChips(r)}</td>
     <td data-label="JMBG" class="mono">${r.jmbg ? esc(r.jmbg) : '<span class="no">nema</span>'}</td>
     <td data-label="Telefon" class="mono">${r.telefon ? esc(r.telefon) : '<span class="no">nema</span>'}</td>
@@ -178,6 +179,65 @@ function comment(el) {
   $('#cmForm').addEventListener('submit', e => { e.preventDefault(); act('/api/slots/contact', { id: r.id, kontaktiran: $('#cm-k').checked, komentar: v('cm-t') }, $('#m-err')); });
 }
 
+/** Prozor sa svim podacima o predlozenoj osobi (klik na ime ili red u tabeli). */
+function personView(el, e) {
+  // klik na stiklu, dugme ili link u redu radi svoje, ne otvara prozor
+  if (e && el.tagName === 'TR' && e.target.closest('input, label, button, a, .c-check')) return;
+  const r = S.rows.find(x => x.id === el.dataset.id);
+  if (!r) return;
+  const can = canRequester(r.opstinaId);
+  const g = findGroup(r.grupa) || {};
+  const none = t => `<span class="no">${t}</span>`;
+  const j = r.jmbg ? checkJmbg(r.jmbg) : null;
+  const yn = x => (x === 'Da' ? 'Da' : x === 'Ne' ? 'Ne' : none('nije uneto'));
+  const row = (k, val) => `<dt>${k}</dt><dd>${val}</dd>`;
+  const kont = r.kontaktiran === 'Da';
+  openModal(`${esc(r.ime)} ${esc(r.prezime)}`, `${esc(r.funkcija)} za opštinu ${esc(r.opstina)} · predložila opština <b style="color:#fff">${esc(r.daje)}</b>`, `
+    <div class="pv">
+      <div class="pv-top">${probChips(r)}<span class="chip ${kont ? 'ok' : ''}">${esc(kontaktLabel(r))}</span></div>
+      <div class="pv-quick">
+        ${r.telefon ? `<a class="btn primary" href="tel:${esc(r.telefon)}">${icon('phone')}Pozovi ${esc(r.telefon)}</a><button type="button" class="btn line" data-act="pv-copy" data-v="${esc(r.telefon)}">${icon('copy')}Kopiraj broj</button>` : none('Telefon nije unet')}
+      </div>
+      <h4 class="pv-h">Kontakt</h4>
+      <dl class="kv">${row('Telefon', r.telefon ? `<span class="mono">${esc(r.telefon)}</span>` : none('nema'))}${row('Mejl', r.mejl ? esc(r.mejl) : none('nema'))}</dl>
+      <h4 class="pv-h">Lični podaci</h4>
+      <dl class="kv">
+        ${row('JMBG', r.jmbg ? `<span class="mono">${esc(r.jmbg)}</span>${j && j.ok ? `<span class="sub">rođen/a ${esc(j.born)}, ${j.age} god.</span>` : j ? `<span class="sub bad-txt">${esc(j.msg)}</span>` : ''}` : none('nije unet'))}
+        ${row('Mesto prebivališta', r.mesto ? esc(r.mesto) : none('nije uneto'))}
+        ${row('Adresa', r.adresa ? esc(r.adresa) : none('nije uneta'))}
+      </dl>
+      <h4 class="pv-h">Angažovanje</h4>
+      <dl class="kv">
+        ${row('Funkcija', esc(r.funkcija))}
+        ${row('Nivo obuke', r.obuka ? esc(r.obuka) : none('nije uneto'))}
+        ${row('Lični smeštaj', yn(r.smestaj))}
+        ${row('Lični prevoz', yn(r.prevoz))}
+        ${g.prioritet ? row('Prioritet zahteva', esc(g.prioritet)) : ''}
+        ${g.glasanje ? row('Glasanje', esc(g.glasanje)) : ''}
+      </dl>
+      <h4 class="pv-h">Ko je predložio</h4>
+      <dl class="kv">
+        ${row('Opština koja daje', esc(r.daje))}
+        ${row('Upisao/la', `${esc(r.popunio) || none('nepoznato')}${r.popunjeno ? `<span class="sub">${esc(fmtDate(r.popunjeno))}</span>` : ''}`)}
+        ${r.izmenjeno && r.izmenjeno !== r.popunjeno ? row('Poslednja izmena', `${esc(r.izmenio)}<span class="sub">${esc(fmtDate(r.izmenjeno))}</span>`) : ''}
+      </dl>
+      <h4 class="pv-h">Komentar vaše opštine</h4>
+      <p class="pv-com">${r.komentar ? esc(r.komentar) : none('Nema komentara.')}</p>
+    </div>
+    <div id="m-err"></div>
+    <div class="actions-row">
+      ${can ? `<button type="button" class="btn line" data-act="comment" data-id="${esc(r.id)}">${icon(r.komentar ? 'edit' : 'comment-plus')}${r.komentar ? 'Izmeni komentar' : 'Dodaj komentar'}</button>
+      <button type="button" class="btn ${kont ? 'line' : 'primary'}" data-act="pv-contact" data-id="${esc(r.id)}">${icon(kont ? 'undo' : 'check')}${kont ? 'Poništi kontakt' : 'Označi da je ' + esc(kontaktLabel(r, true).toLowerCase())}</button>` : ''}
+      <button type="button" class="btn line" data-action="modal-close">Zatvori</button>
+    </div>`, { wide: true });
+}
+
+function pvContact(el) {
+  const r = S.rows.find(x => x.id === el.dataset.id);
+  // posle cuvanja prozor ostaje otvoren sa osvezenim podacima
+  act('/api/slots/contact', { id: r.id, kontaktiran: r.kontaktiran !== 'Da', komentar: r.komentar }, $('#m-err')).then(res => { if (res) personView({ dataset: { id: r.id }, tagName: 'BUTTON' }); });
+}
+
 function contact(el) {
   const r = S.rows.find(x => x.id === el.dataset.id);
   el.closest('tr').classList.toggle('is-contacted', el.checked);
@@ -191,6 +251,9 @@ export const actions = {
   'cancel-slots': cancelSlots,
   comment,
   contact,
+  'person-view': personView,
+  'pv-contact': pvContact,
+  'pv-copy': el => copyText(el.dataset.v),
   'export-group': el => { const g = findGroup(el.dataset.g); exportModal(g.rows, `${g.opstina} ${g.funkcija}`); },
   'export-mine': () => exportModal(S.rows.filter(r => r.opstinaId === S.actAs), myOpName()),
 };
