@@ -449,3 +449,28 @@ td.actions .btn.icon-only + .btn.icon-only { margin-left: 4px; }
   .page { padding-bottom: 24px; }
   .toast { bottom: 92px; }
 }
+
+/* tabele: sortiranje klikom na zaglavlje i sirenje kolona */
+th.th-x { position: relative; }
+th.sortable { cursor: pointer; user-select: none; padding-right: 22px; }
+th.sortable:hover { color: var(--ink); }
+th.sortable:focus-visible { outline: 2px solid var(--violet); outline-offset: -2px; }
+th.num.sortable { padding-right: 22px; }
+.sort-ic { position: absolute; right: 6px; bottom: 9px; display: inline-grid; opacity: .35; transition: opacity .15s; }
+.sort-ic .ic { width: 13px; height: 13px; }
+th.sortable:hover .sort-ic { opacity: .8; }
+th[aria-sort="ascending"] .sort-ic, th[aria-sort="descending"] .sort-ic { opacity: 1; color: var(--violet-ink); }
+th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--ink); }
+.col-rs { position: absolute; top: 0; right: -4px; width: 9px; height: 100%; cursor: col-resize; z-index: 2; touch-action: none; }
+.col-rs::after { content: ""; position: absolute; top: 25%; bottom: 25%; left: 4px; width: 1px; background: var(--line); transition: background .15s; }
+th:hover .col-rs::after { background: var(--ink-3); }
+.col-rs:hover::after { background: var(--violet); width: 2px; left: 3.5px; top: 0; bottom: 0; }
+body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none !important; }
+/* kad korisnik podesi sirine: sadrzaj se prelama umesto da se seče */
+table.cols-set { table-layout: fixed; }
+table.cols-set td { white-space: normal; overflow-wrap: anywhere; max-width: none !important; min-width: 0 !important; }
+table.cols-set td.trunc { overflow: visible; text-overflow: clip; }
+@container app (max-width: 700px) {
+  table.cols-set { width: 100% !important; table-layout: auto; }
+  .col-rs, .sort-ic { display: none; }
+}

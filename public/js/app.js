@@ -12,6 +12,7 @@ import * as podesavanja from './views/podesavanja.js';
 import * as osoba from './person.js';
 import * as izvoz from './export.js';
 import * as mapa from './map.js';
+import { initTables } from './tables.js';
 
 const VIEWS = { zahtevi, otvoreni, ljudi, pregled, podesavanja };
 const ACTIONS = Object.assign({}, zahtevi.actions, otvoreni.actions, ljudi.actions, pregled.actions, podesavanja.actions, osoba.actions, izvoz.actions, mapa.actions);
@@ -377,4 +378,5 @@ document.addEventListener('change', e => {
   if (a && ACTIONS[a.dataset.change]) ACTIONS[a.dataset.change](a, e);
 });
 
+initTables();
 start();

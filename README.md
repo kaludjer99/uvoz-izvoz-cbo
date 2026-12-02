@@ -123,6 +123,8 @@ Ručni deploy bez GitHub-a: `npm run deploy`.
 
 **Sa telefona:** kartica **Pristup** je prilagođena telefonu: zahtevi na čekanju su kartice sa krupnim dugmadima **Odobri** i **Odbij**, a posle dodavanja korisnika dugme **Pošalji** otvara deljenje (Telegram, WhatsApp, SMS) sa gotovim tekstom poziva. Na svim ostalim ekranima traka na vrhu pokazuje koliko zahteva čeka odobrenje. Na telefonu su kartice u donjoj traci sa ikonicama (Zahtevi, Traže, Dajemo, Pregled, Pristup, Postavke), a brojevi stoje na ikonicama.
 
+**Tabele:** klik na zaglavlje kolone sortira rastuće, ponovni klik opadajuće (strelica pokazuje smer, prazna polja su uvek na kraju). Ivica kolone u zaglavlju se prevlači da se kolona proširi ili suzi; širine se pamte u pregledaču, a dupli klik na ivicu ih vraća.
+
 **Osoba:** ime, prezime i telefon su obavezni. Opština koja daje ljude u kartici **Ljudi koje dajemo** vidi da li ju je opština koja ih prima kontaktirala i njen komentar (ikonica sa opisom kad se pređe mišem).
 
 **Uloge:**
