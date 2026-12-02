@@ -19,7 +19,7 @@ function personModal(id, grupa) {
       <div class="f"><label for="p-ime">Ime <span class="req" aria-hidden="true">*</span></label><input id="p-ime" value="${esc(r.ime)}" maxlength="200" autocomplete="off" required></div>
       <div class="f"><label for="p-prezime">Prezime <span class="req" aria-hidden="true">*</span></label><input id="p-prezime" value="${esc(r.prezime)}" maxlength="200" autocomplete="off" required></div>
       <div class="f"><label for="p-jmbg">JMBG</label><input id="p-jmbg" class="mono" inputmode="numeric" maxlength="17" value="${esc(r.jmbg)}" autocomplete="off" aria-describedby="h-jmbg"><span class="hint" id="h-jmbg" aria-live="polite"></span></div>
-      <div class="f"><label for="p-telefon">Telefon</label><input id="p-telefon" inputmode="tel" value="${esc(r.telefon)}" placeholder="06x xxx xxxx" autocomplete="off" aria-describedby="h-tel"><span class="hint" id="h-tel" aria-live="polite"></span></div>
+      <div class="f"><label for="p-telefon">Telefon <span class="req" aria-hidden="true">*</span></label><input id="p-telefon" inputmode="tel" required value="${esc(r.telefon)}" placeholder="06x xxx xxxx" autocomplete="off" aria-describedby="h-tel"><span class="hint" id="h-tel" aria-live="polite"></span></div>
       <div class="f full"><label for="p-mejl">Mejl</label><input id="p-mejl" type="email" value="${esc(r.mejl)}" maxlength="200" autocomplete="off"></div>
       <div class="f"><label for="p-mesto">Mesto prebivališta</label><input id="p-mesto" value="${esc(r.mesto)}" maxlength="200"></div>
       <div class="f"><label for="p-adresa">Adresa prebivališta</label><input id="p-adresa" value="${esc(r.adresa)}" maxlength="200"></div>
@@ -40,6 +40,7 @@ function personModal(id, grupa) {
     KEYS.forEach(k => { p[k] = v('p-' + k); });
     const err = $('#m-err');
     if (!p.ime.trim() || !p.prezime.trim()) return formError(err, 'Ime i prezime su obavezni.');
+    if (!p.telefon.trim()) { $('#p-telefon').focus(); return formError(err, 'Telefon je obavezan.'); }
     if (p.jmbg) { const c = checkJmbg(p.jmbg); if (!c.ok) return formError(err, 'JMBG: ' + c.msg); }
     if (p.mejl && !emailOk(p.mejl)) return formError(err, 'Mejl adresa nije ispravna.');
     if (id) act('/api/slots/update-person', { id, osoba: p }, err);
@@ -59,7 +60,7 @@ function hintJmbg(id) {
 
 function hintTel() {
   const val = v('p-telefon'), el = $('#h-tel');
-  if (!val) { el.className = 'hint warn'; el.textContent = 'Bez telefona unos nije kompletan'; return; }
+  if (!val) { el.className = 'hint warn'; el.textContent = 'Telefon je obavezan'; return; }
   if (phoneOk(val)) { el.className = 'hint ok'; el.textContent = '✓ ' + normPhone(val); }
   else { el.className = 'hint warn'; el.textContent = 'Neobičan format, proveri broj'; }
 }

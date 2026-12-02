@@ -121,7 +121,9 @@ Ručni deploy bez GitHub-a: `npm run deploy`.
 3. Posle dodavanja dobijaš **tekst poziva za kopiranje** sa ličnim linkom za svaku osobu. Pošalji ga Telegramom, WhatsApp-om ili SMS-om. Link važi 7 dana; ako istekne, napravi novi (ikonica ključa u tabeli korisnika).
 4. Ljudi mogu i sami da **zatraže pristup** (dugme na stranici za prijavu); zahtev se pojavi na kartici **Pristup** (broj na kartici), a ti ga odobriš ili odbiješ.
 
-**Sa telefona:** kartica **Pristup** je prilagođena telefonu: zahtevi na čekanju su kartice sa krupnim dugmadima **Odobri** i **Odbij**, a posle dodavanja korisnika dugme **Pošalji** otvara deljenje (Telegram, WhatsApp, SMS) sa gotovim tekstom poziva. Na svim ostalim ekranima traka na vrhu pokazuje koliko zahteva čeka odobrenje.
+**Sa telefona:** kartica **Pristup** je prilagođena telefonu: zahtevi na čekanju su kartice sa krupnim dugmadima **Odobri** i **Odbij**, a posle dodavanja korisnika dugme **Pošalji** otvara deljenje (Telegram, WhatsApp, SMS) sa gotovim tekstom poziva. Na svim ostalim ekranima traka na vrhu pokazuje koliko zahteva čeka odobrenje. Na telefonu su kartice u donjoj traci sa ikonicama (Zahtevi, Traže, Dajemo, Pregled, Pristup, Postavke), a brojevi stoje na ikonicama.
+
+**Osoba:** ime, prezime i telefon su obavezni. Opština koja daje ljude u kartici **Ljudi koje dajemo** vidi da li ju je opština koja ih prima kontaktirala i njen komentar (ikonica sa opisom kad se pređe mišem).
 
 **Uloge:**
 - **Korisnik:** radi u ime svoje opštine.

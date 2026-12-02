@@ -3,7 +3,7 @@
 //   Regioni i opstine (sa vezom sa mapom), Dnevnik izmena (kao list Log), Rezervna kopija.
 // Server proverava sve i trazi potvrdu pre premestanja ili deaktivacije opstine sa podacima.
 import { get, post } from '../api.js';
-import { $, busy, closeModal, esc, fmtDate, formError, icon, openModal, plural, toast } from '../ui.js';
+import { $, busy, closeModal, esc, fmtDate, formError, icon, openModal, plural, toast, iconBtn } from '../ui.js';
 import { refreshAll } from '../app.js';
 
 const SUBS = [['pravila', 'Pravila', 'shield-check'], ['liste', 'Liste vrednosti', 'note'], ['opstine', 'Regioni i opštine', 'map'], ['dnevnik', 'Dnevnik izmena', 'clock'], ['kopija', 'Rezervna kopija', 'download']];
@@ -109,7 +109,7 @@ function panelGeo() {
     <div class="tw"><table class="rtable"><thead><tr><th scope="col">Region</th><th scope="col" class="num">Opština</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Akcije</span></th></tr></thead><tbody>
     ${D.regioni.map(r => `<tr><td class="r-title">${esc(r.name)}</td><td class="num" data-label="Aktivnih opština">${D.opstine.filter(o => o.region_id === r.id && o.active).length}</td>
       <td data-label="Status">${r.active ? '<span class="chip ok">aktivan</span>' : '<span class="chip">neaktivan</span>'}</td>
-      <td class="actions r-actions"><button class="btn line sm" data-act="region-edit" data-id="${r.id}">Izmeni</button></td></tr>`).join('')}
+      <td class="actions r-actions">${iconBtn('edit', 'Izmeni region', `data-act="region-edit" data-id="${r.id}"`)}</td></tr>`).join('')}
     </tbody></table></div></section>
     <section class="card section" aria-labelledby="st-op"><div class="hd"><h3 id="st-op">Opštine</h3><span class="muted small">${D.opstine.filter(o => o.active).length} aktivnih</span><span class="sp"></span><button class="btn primary sm" data-act="muni-add">${icon('plus')}Dodaj opštinu</button></div>
     <div class="filters"><input class="grow" type="search" id="st-q" value="${esc(Q)}" placeholder="Pretraži opštinu" aria-label="Pretraži opštinu"></div>
@@ -119,7 +119,7 @@ function panelGeo() {
       <td data-label="Region">${esc((D.regioni.find(r => r.id === o.region_id) || {}).name)}</td>
       <td class="num" data-label="Zahteva">${o.zahteva}</td><td class="num" data-label="Datih ljudi">${o.datihLjudi}</td><td class="num" data-label="Korisnika">${o.korisnika}</td>
       <td data-label="Status">${o.active ? '<span class="chip ok">aktivna</span>' : '<span class="chip">neaktivna</span>'}</td>
-      <td class="actions r-actions"><button class="btn line sm" data-act="muni-edit" data-id="${o.id}">Izmeni</button></td></tr>`).join('')}
+      <td class="actions r-actions">${iconBtn('edit', 'Izmeni opštinu', `data-act="muni-edit" data-id="${o.id}"`)}</td></tr>`).join('')}
     </tbody></table></div><div class="ft">Ime opštine se može menjati bez straha za mapu: veza sa mapom ide preko polja "Ime na mapi".</div></section>`;
 }
 

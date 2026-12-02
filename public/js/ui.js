@@ -104,6 +104,12 @@ const ICONS = {
   send: '<path d="M4 12l16-8-6 16-2-7z"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
   map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  'check-circle': '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>',
+  ban: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  'x-circle': '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  comment: '<path d="M4 5h16v11H9l-5 4z"/>',
+  'comment-plus': '<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v5M9.5 10.5h5"/>',
+  dash: '<path d="M8 12h8"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
 };
 export const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
@@ -165,3 +171,16 @@ document.addEventListener('keydown', e => {
   const sel = document.getElementById(inp.dataset.filterFor);
   if (sel) sel.focus();
 });
+
+/**
+ * Dugme samo sa ikonicom: opis je u tooltip-u (title) i za citace ekrana (aria-label).
+ * Na telefonu (u karticama) prikazuje se i tekst (.lbl). attrs: dodatni atributi, npr. data-act="edit" data-id="1".
+ */
+export function iconBtn(ic, label, attrs, cls = 'line') {
+  return `<button type="button" class="btn ${cls} sm icon-only" ${attrs} title="${esc(label)}" aria-label="${esc(label)}">${icon(ic)}<span class="lbl" aria-hidden="true">${esc(label)}</span></button>`;
+}
+
+/** Ikonica stanja sa opisom (tooltip). kind: ok, bad, warn, mut. */
+export function stateIcon(ic, label, kind) {
+  return `<span class="st-ic ${kind}" role="img" aria-label="${esc(label)}" title="${esc(label)}">${icon(ic)}</span>`;
+}

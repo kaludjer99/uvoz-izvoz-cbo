@@ -1,5 +1,5 @@
 // 3. Ljudi koje dajemo: svi ljudi koje daje opstina iz "Radim kao" (kao viewLjudi u Index.html), problematicni prvi.
-import { esc, icon, plural } from '../ui.js';
+import { esc, icon, iconBtn, plural, stateIcon } from '../ui.js';
 import { S, canGiver, myOpName, probChips } from '../state.js';
 import { renderTab } from '../app.js';
 import { exportModal } from '../export.js';
@@ -15,17 +15,21 @@ export function render(main) {
     main.innerHTML = h + `<div class="card empty">${icon('users')}<p><b>Opština ${esc(name)} još nije dala nijednog čoveka.</b></p><p class="muted">Otvori "Kome trebaju ljudi" i izaberi kome šaljete.</p></div>`;
     return;
   }
-  const bad = rs.filter(r => r._p.length).length;
+  const bad = rs.filter(r => r._p.length).length, kont = rs.filter(r => r.kontaktiran === 'Da').length;
   const k = (cls, ic, v, l) => `<div class="kpi ${cls}"><span class="kic">${icon(ic)}</span><div><div class="v">${v}</div><div class="l">${l}</div></div></div>`;
-  h += `<section class="kpis" aria-label="Brojevi">${k('', 'users', rs.length, 'ukupno datih ljudi')}${k('green', 'shield-check', rs.length - bad, 'podaci u redu')}${k(bad ? 'red' : 'green', 'alert', bad, 'treba dopuniti ili ispraviti')}</section>`;
+  h += `<section class="kpis" aria-label="Brojevi">${k('', 'users', rs.length, 'ukupno datih ljudi')}${k('green', 'shield-check', rs.length - bad, 'podaci u redu')}${k(kont === rs.length ? 'green' : 'amber', 'phone', kont + ' / ' + rs.length, 'kontaktirala ih je opština koja ih prima')}${k(bad ? 'red' : 'green', 'alert', bad, 'treba dopuniti ili ispraviti')}</section>`;
   h += `<section class="card section" aria-label="Spisak ljudi"><div class="tw"><table class="rtable"><thead><tr>
-    <th scope="col">Ime i prezime</th><th scope="col">JMBG</th><th scope="col">Telefon</th><th scope="col">Funkcija</th><th scope="col">Obuka</th><th scope="col">Provera</th><th scope="col">Ide u</th><th scope="col"><span class="sr-only">Akcije</span></th>
+    <th scope="col">Ime i prezime</th><th scope="col">JMBG</th><th scope="col">Telefon</th><th scope="col">Funkcija</th><th scope="col">Obuka</th><th scope="col">Provera</th><th scope="col">Ide u</th><th scope="col" style="width:1%">Kontakt</th><th scope="col"><span class="sr-only">Akcije</span></th>
   </tr></thead><tbody>`;
   for (const r of rs) {
     const can = canGiver(r.dajeId);
     h += `<tr><td class="r-title">${esc(r.ime)} ${esc(r.prezime)}</td><td class="mono" data-label="JMBG">${r.jmbg ? esc(r.jmbg) : '<span class="no">nema</span>'}</td><td class="mono" data-label="Telefon">${esc(r.telefon) || '<span class="no">nema</span>'}</td>
       <td data-label="Funkcija">${esc(r.funkcija)}</td><td data-label="Obuka">${esc(r.obuka) || '<span class="no">nije uneto</span>'}</td><td class="r-wide">${probChips(r)}</td><td class="muted r-sub">ide u ${esc(r.opstina)}<span class="sub">${esc(r.region)}</span></td>
-      <td class="actions r-actions">${can ? `<button class="btn line sm" data-act="edit-person" data-id="${esc(r.id)}">${icon('edit')}Izmeni</button><button class="btn danger-line sm" data-act="release" data-id="${esc(r.id)}">Povuci</button>` : ''}</td></tr>`;
+      <td data-label="Kontakt" class="r-status"><span class="cell-ic">${r.kontaktiran === 'Da'
+        ? stateIcon('check-circle', `Opština ${r.opstina} je kontaktirala ovu osobu`, 'ok') + '<span class="st-txt">kontaktiran</span>'
+        : stateIcon('clock', `Opština ${r.opstina} još nije kontaktirala ovu osobu`, 'mut') + '<span class="st-txt">čeka kontakt</span>'}${r.komentar
+        ? stateIcon('comment', `Komentar opštine ${r.opstina}: ${r.komentar}`, 'warn') : ''}</span></td>
+      <td class="actions r-actions">${can ? iconBtn('edit', 'Izmeni podatke', `data-act="edit-person" data-id="${esc(r.id)}"`) + iconBtn('undo', 'Povuci osobu', `data-act="release" data-id="${esc(r.id)}"`, 'danger-line') : ''}</td></tr>`;
   }
   main.innerHTML = h + `</tbody></table></div><div class="ft">${rs.length} ${plural(rs.length, 'osoba', 'osobe', 'osoba')}, oni sa problemom su na vrhu.</div></section>`;
 }

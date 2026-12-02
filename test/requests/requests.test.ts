@@ -109,13 +109,14 @@ describe('mesta', () => {
     expect((await post(admin, '/api/slots/fill', { requestId: id, osoba: person() }, await municipalityId('Bor'))).status).toBe(200);
   });
 
-  it('provere osobe: ime i prezime obavezni, JMBG, mejl, duzine', async () => {
+  it('provere osobe: ime, prezime i telefon obavezni, JMBG, mejl, duzine', async () => {
     const bor = await user('Bor'), kl = await user('Kladovo');
     const id = await newRequest(bor, 1);
-    for (const bad of [{ ime: '' }, { prezime: ' ' }, { jmbg: '1234567890123' }, { jmbg: makeJmbg(1, 1, 2015) }, { mejl: 'nije-mejl' }, { adresa: 'x'.repeat(201) }]) {
+    for (const bad of [{ ime: '' }, { prezime: ' ' }, { telefon: '' }, { telefon: '  ' }, { jmbg: '1234567890123' }, { jmbg: makeJmbg(1, 1, 2015) }, { mejl: 'nije-mejl' }, { adresa: 'x'.repeat(201) }]) {
       const r = await post(kl, '/api/slots/fill', { requestId: id, osoba: person(bad) });
       expect(r.status).toBe(400);
     }
+    expect((await json<{ error: string }>(await post(kl, '/api/slots/fill', { requestId: id, osoba: person({ telefon: '' }) }))).error).toBe('Telefon je obavezan.');
     const r = await json<{ error: string }>(await post(kl, '/api/slots/fill', { requestId: id, osoba: person({ jmbg: '1234567890123' }) }));
     expect(r.error).toMatch(/^JMBG: /);
     // JMBG nije obavezan pri unosu; nepoznate vrednosti lista se odbacuju

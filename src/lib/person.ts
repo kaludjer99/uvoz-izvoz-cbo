@@ -21,6 +21,7 @@ export function cleanPerson(raw: unknown, s: Pick<AppSettings, 'obuka'> = { obuk
     o[k] = v;
   }
   if (!o.ime || !o.prezime) fail(400, 'Ime i prezime su obavezni.');
+  if (!o.telefon) fail(400, 'Telefon je obavezan.');
   let jmbg: string | null = null;
   if (o.jmbg) {
     const c = checkJmbg(o.jmbg);
@@ -31,7 +32,7 @@ export function cleanPerson(raw: unknown, s: Pick<AppSettings, 'obuka'> = { obuk
   const yn = (v: string) => (CONFIG.daNe.includes(v) ? v : null);
   return {
     ime: o.ime, prezime: o.prezime, jmbg, mesto: o.mesto, adresa: o.adresa,
-    telefon: o.telefon ? normPhone(o.telefon) : '',
+    telefon: normPhone(o.telefon),
     mejl: o.mejl,
     obuka: s.obuka.includes(o.obuka) ? o.obuka : '',
     smestaj: yn(o.smestaj), prevoz: yn(o.prevoz),

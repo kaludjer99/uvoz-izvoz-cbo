@@ -1,11 +1,13 @@
 // 1. Moji zahtevi: SVI zahtevi opstine iz "Radim kao", bez obzira ko ih je napravio (kao viewZahtevi u Index.html).
-import { $, esc, fmtDate, formError, icon, openModal, plural } from '../ui.js';
+import { $, esc, fmtDate, formError, icon, iconBtn, openModal, plural, stateIcon } from '../ui.js';
 import { CONFIG, PRI_CHIP, S, canRequester, groups, kontaktLabel, myOpName, pctBar, probChips, sortGroups } from '../state.js';
 import { act } from '../app.js';
 import { exportModal } from '../export.js';
 
 const opts = (list, sel, empty) => (empty != null ? `<option value="">${esc(empty)}</option>` : '') + list.map(v => `<option ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
-const yn = v => (v === 'Da' ? '<span class="yes">Da</span>' : v === 'Ne' ? '<span class="no">Ne</span>' : '<span class="no">nije uneto</span>');
+const yn = (v, what) => '<span class="cell-ic">' + (v === 'Da' ? stateIcon('check-circle', what + ': da', 'ok') + '<span class="st-txt">da</span>'
+  : v === 'Ne' ? stateIcon('x-circle', what + ': ne', 'mut') + '<span class="st-txt">ne</span>'
+  : stateIcon('dash', what + ': nije uneto', 'mut') + '<span class="st-txt">nije uneto</span>') + '</span>';
 
 function kpis(gs) {
   const t = gs.reduce((a, g) => (a.t += g.trazeno, a.p += g.popunjeno, a.k += g.kompletno, a.c += g.kontaktirano, a), { t: 0, p: 0, k: 0, c: 0 });
@@ -30,10 +32,10 @@ function personRow(r, can) {
     <td data-label="Mejl" class="wide trunc" title="${esc(r.mejl)}">${r.mejl ? esc(r.mejl) : '<span class="no">nema</span>'}</td>
     <td data-label="Mesto">${esc(r.mesto)}</td>
     <td data-label="Obuka" class="wrapc">${r.obuka ? esc(r.obuka) : '<span class="no">nije uneto</span>'}</td>
-    <td data-label="Lični smeštaj">${yn(r.smestaj)}</td>
-    <td data-label="Lični prevoz">${yn(r.prevoz)}</td>
+    <td data-label="Lični smeštaj">${yn(r.smestaj, 'Lični smeštaj')}</td>
+    <td data-label="Lični prevoz">${yn(r.prevoz, 'Lični prevoz')}</td>
     <td data-label="Opština koja daje" class="giver hide-sm">${esc(r.daje)}</td>
-    <td data-label="Komentar" class="comment wide">${r.komentar ? esc(r.komentar) + ' ' : ''}${can ? `<button class="btn link" data-act="comment" data-id="${esc(r.id)}">${r.komentar ? 'izmeni' : 'dodaj'}</button>` : ''}</td>
+    <td data-label="Komentar" class="comment wide"><span class="cell-ic">${can ? iconBtn(r.komentar ? 'edit' : 'comment-plus', r.komentar ? 'Izmeni komentar' : 'Dodaj komentar', `data-act="comment" data-id="${esc(r.id)}"`) : ''}${r.komentar ? `<span>${esc(r.komentar)}</span>` : ''}</span></td>
   </tr>`;
 }
 

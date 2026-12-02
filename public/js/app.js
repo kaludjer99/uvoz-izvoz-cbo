@@ -88,9 +88,10 @@ async function start() {
 
 // ---------- zaglavlje i kartice ----------
 function tabsFor(me) {
-  const t = [['zahtevi', 'Moji zahtevi'], ['otvoreni', 'Kome trebaju ljudi'], ['ljudi', 'Ljudi koje dajemo'], ['pregled', 'Pregled i mapa']];
-  if (me.pristup) t.push(['pristup', 'Pristup']);
-  if (me.uloga === 'admin') t.push(['podesavanja', 'Podešavanja']);
+  // [id, naziv, ikonica, kratak naziv za donju traku na telefonu]
+  const t = [['zahtevi', 'Moji zahtevi', 'inbox', 'Zahtevi'], ['otvoreni', 'Kome trebaju ljudi', 'send', 'Traže'], ['ljudi', 'Ljudi koje dajemo', 'users', 'Dajemo'], ['pregled', 'Pregled i mapa', 'map', 'Pregled']];
+  if (me.pristup) t.push(['pristup', 'Pristup', 'shield', 'Pristup']);
+  if (me.uloga === 'admin') t.push(['podesavanja', 'Podešavanja', 'settings', 'Postavke']);
   return t;
 }
 
@@ -105,10 +106,10 @@ function tabCount(id) {
 }
 
 function updateTabCounts() {
-  document.querySelectorAll('.tab[data-tab]').forEach(b => {
+  document.querySelectorAll('.tab[data-tab], .bn[data-tab]').forEach(b => {
     const old = b.querySelector('.n');
     if (old) old.remove();
-    b.insertAdjacentHTML('beforeend', tabCount(b.dataset.tab));
+    (b.querySelector('.bn-ic') || b).insertAdjacentHTML('beforeend', tabCount(b.dataset.tab));
   });
 }
 
@@ -159,6 +160,12 @@ function header(tabs) {
   </div></header>`;
 }
 
+/** Donja traka sa ikonicama, vidi se samo na telefonu (umesto kartica u zaglavlju). */
+function bottomNav(tabs) {
+  return `<nav class="bnav" aria-label="Kartice, donja traka">${tabs.map(([id, name, ic, short]) =>
+    `<button class="bn" data-tab="${id}" ${S.tab === id ? 'aria-current="page"' : ''} title="${esc(name)}"><span class="bn-ic">${icon(ic)}${tabCount(id)}</span><span class="bn-l">${esc(short)}</span></button>`).join('')}</nav>`;
+}
+
 function chooseActAs() {
   const me = S.me;
   const allowed = new Set(me.radimKao.map(o => o.id));
@@ -178,7 +185,7 @@ function render() {
   chooseActAs();
   const tabs = tabsFor(me);
   if (!tabs.some(t => t[0] === S.tab)) S.tab = 'zahtevi';
-  root().innerHTML = `${header(tabs)}<main class="page" id="main" tabindex="-1"></main>`;
+  root().innerHTML = `${header(tabs)}<main class="page" id="main" tabindex="-1"></main>${bottomNav(tabs)}`;
   renderTab();
   scrollTabIntoView();
 }
@@ -344,6 +351,7 @@ document.addEventListener('click', e => {
     S.tab = t.dataset.tab;
     history.replaceState(null, '', '#' + S.tab);
     document.querySelectorAll('.tab[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === S.tab)));
+    document.querySelectorAll('.bn[data-tab]').forEach(b => b.toggleAttribute('aria-current', b.dataset.tab === S.tab));
     renderTab();
     scrollTabIntoView();
     $('#main').focus({ preventScroll: true });

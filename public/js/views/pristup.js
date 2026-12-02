@@ -1,14 +1,14 @@
 // Kartica Pristup: A) zahtevi na cekanju, B) korisnici, C) dodavanje (jedan po jedan i masovno).
 // Server proverava sva prava; ovde se samo sakriva ono sto korisnik ne sme.
 import { get, post } from '../api.js';
-import { $, busy, closeModal, copyText, esc, fmtDate, formError, icon, openModal, opstinaPicker, plural, toast } from '../ui.js';
+import { $, busy, closeModal, copyText, esc, fmtDate, formError, icon, openModal, opstinaPicker, plural, toast , iconBtn, stateIcon } from '../ui.js';
 import { ScopeTree, scopeShort, scopeSummary } from '../scope-tree.js';
 
 const P = { f: { status: 'active', uloga: '', region: '', q: '' }, add: 'jedan', bulk: null, bulkText: '', sel: new Set(), data: null };
 let ME = null, MAIN = null, CTX = null, tree = null, addTree = null;
 
 const ROLE = { user: 'Korisnik', coordinator: 'Koordinator', admin: 'Admin' };
-const STATUS = { active: ['Aktivan', 'ok'], pending: ['Na čekanju', 'warn'], rejected: ['Odbijen', 'bad'], disabled: ['Uklonjen', 'bad'] };
+const STATUS = { active: ['Aktivan', 'ok', 'check-circle'], pending: ['Na čekanju', 'warn', 'clock'], rejected: ['Odbijen', 'bad', 'x-circle'], disabled: ['Pristup uklonjen', 'bad', 'ban'] };
 
 const isAdmin = () => ME.uloga === 'admin';
 const muniIndex = () => {
@@ -71,14 +71,13 @@ function sectionPending() {
   if (!pend.length) return h + `<div class="empty">${icon('check')}Nema zahteva koji čekaju.</div></section>`;
   h += `<div class="tw"><table class="rtable"><thead><tr>
     <th style="width:1%">${can.length > 1 ? `<input type="checkbox" class="chk" data-pa="sel-all" aria-label="Izaberi sve zahteve" ${P.sel.size === can.length ? 'checked' : ''}>` : '<span class="sr-only">Izbor</span>'}</th>
-    <th>Vreme</th><th>Mejl</th><th>Ime</th><th>Opština</th><th>Napomena</th><th>Oznake</th><th></th></tr></thead><tbody>`;
+    <th>Vreme</th><th>Korisnik</th><th>Opština</th><th>Napomena</th><th>Oznake</th><th></th></tr></thead><tbody>`;
   for (const k of pend) {
     const m = mi.get(k.opstinaId);
     h += `<tr>
       <td class="r-sel">${k.moze.odluka ? `<input type="checkbox" class="chk" data-pa="sel" data-email="${esc(k.email)}" ${P.sel.has(k.email) ? 'checked' : ''} aria-label="Izaberi zahtev ${esc(k.email)}">` : ''}</td>
       <td class="muted" data-label="Vreme">${esc(fmtDate(k.zatrazeno))}</td>
-      <td class="r-sub"><b>${esc(k.email)}</b><span class="sub">mejl nije potvrđen, proveri identitet</span></td>
-      <td class="r-title">${esc(k.ime)}</td>
+      <td class="r-title user-cell"><b>${esc(k.ime)}</b><span class="sub">${esc(k.email)}</span><span class="sub warn-txt" title="Aplikacija ne šalje mejlove, pa mejl nije potvrđen. Odobri samo ako znaš da je zahtev od ove osobe.">mejl nije potvrđen</span></td>
       <td data-label="Opština">${m ? `${esc(m.name)}<span class="sub">${esc(m.region)}</span>` : '<span class="muted">nije izabrana</span>'}</td>
       <td class="wrap muted r-wide${k.napomena ? '' : ' r-empty'}" data-label="Napomena">${esc(k.napomena)}</td>
       <td class="r-wide${flags(k) ? '' : ' r-empty'}">${flags(k)}</td>
@@ -92,17 +91,17 @@ function sectionResets() {
   const r = P.data.zahteviLozinke;
   if (!r.length) return '';
   return `<section class="card section" aria-labelledby="hR"><div class="hd"><h3 id="hR">${icon('key')} Zahtevi za novu lozinku</h3><span class="chip warn">${r.length}</span></div>
-    <div class="tw"><table class="rtable"><thead><tr><th>Vreme</th><th>Mejl</th><th>Ime</th><th></th></tr></thead><tbody>
-    ${r.map(x => `<tr><td class="muted" data-label="Vreme">${esc(fmtDate(x.kada))}</td><td class="r-sub"><b>${esc(x.email)}</b></td><td class="r-title">${esc(x.ime)}</td>
+    <div class="tw"><table class="rtable"><thead><tr><th>Vreme</th><th>Korisnik</th><th></th></tr></thead><tbody>
+    ${r.map(x => `<tr><td class="muted" data-label="Vreme">${esc(fmtDate(x.kada))}</td><td class="r-title user-cell"><b>${esc(x.ime || x.email)}</b>${x.ime ? `<span class="sub">${esc(x.email)}</span>` : ''}</td>
       <td class="actions r-actions"><button class="btn primary sm" data-pa="link" data-email="${esc(x.email)}">${icon('key')} Napravi link</button></td></tr>`).join('')}
     </tbody></table></div><div class="ft">Link pošalji toj osobi (Telegram, WhatsApp). Važi 7 dana i može se iskoristiti jednom. Pre slanja proveri da li je zahtev zaista od nje.</div></section>`;
 }
 
 // ---------- B) korisnici ----------
-function scopeCell(k) {
+function scopeLine(k) {
   if (!k.nadleznost) return '';
   const s = scopeSummary(ME.opstine, k.nadleznost);
-  return `<span title="${esc(s ? s.text + ' · ukupno ' + s.total : '')}">${esc(scopeShort(ME.opstine, k.nadleznost))}</span>`;
+  return `<span class="sub scope-line" title="${esc(s ? 'Nadležnost: ' + s.text + ' · ukupno ' + s.total : '')}">${icon('shield-check')} ${esc(scopeShort(ME.opstine, k.nadleznost))}</span>`;
 }
 
 function sectionUsers() {
@@ -124,25 +123,26 @@ function sectionUsers() {
       <input class="grow" type="search" data-pf="q" value="${esc(f.q)}" placeholder="Pretraži ime ili mejl" aria-label="Pretraži korisnike">
     </div>`;
   if (!rows.length) return h + `<div class="empty">Nema korisnika za izabrane filtere.</div></section>`;
-  h += `<div class="tw"><table class="rtable"><thead><tr><th>Mejl</th><th>Ime</th><th>Opština</th><th>Uloga</th><th>Nadležnost</th><th>Status</th><th>Poslednja prijava</th><th>Dodao ili odobrio</th><th></th></tr></thead><tbody>`;
+  h += `<div class="tw"><table class="rtable"><thead><tr><th>Korisnik</th><th>Opština</th><th>Uloga</th><th style="width:1%">Status</th><th>Poslednja prijava</th><th>Dodao ili odobrio</th><th><span class="sr-only">Akcije</span></th></tr></thead><tbody>`;
   for (const k of rows) {
     const m = mi.get(k.opstinaId), st = STATUS[k.status] || [k.status, ''];
     const me = k.email === P.data.ja;
     const who = k.odlucio || k.dodao;
+    const stTip = st[0] + (k.status === 'rejected' && k.razlog ? ': ' + k.razlog : '') + (k.status === 'active' && !k.imaLozinku ? ' (još nije postavio lozinku)' : '');
+    const em = `data-email="${esc(k.email)}"`;
     h += `<tr>
-      <td class="r-sub"><b>${esc(k.email)}</b>${me ? ' <span class="muted">(ti)</span>' : ''}${k.stalniAdmin ? '<span class="sub">stalni admin</span>' : ''}${!k.imaLozinku && k.status === 'active' ? '<span class="sub">još nije postavio lozinku</span>' : ''}</td>
-      <td class="r-title">${esc(k.ime) || '<span class="muted">nije uneto</span>'}</td>
-      <td data-label="Opština">${m ? `${esc(m.name)}<span class="sub">${esc(m.region)}</span>` : '<span class="muted">nema</span>'}</td>
+      <td class="r-title user-cell"><b>${esc(k.ime) || '<span class="muted">bez imena</span>'}</b>${me ? ' <span class="muted small">(ti)</span>' : ''}
+        <span class="sub">${esc(k.email)}</span>${k.stalniAdmin ? '<span class="sub">stalni admin</span>' : ''}${!k.imaLozinku && k.status === 'active' ? '<span class="sub warn-txt">još nije postavio lozinku</span>' : ''}</td>
+      <td data-label="Opština">${m ? `${esc(m.name)}<span class="sub">${esc(m.region)}</span>` : '<span class="muted">nema</span>'}${scopeLine(k)}</td>
       <td data-label="Uloga">${k.uloga === 'admin' ? '<span class="chip admin">Admin</span>' : k.uloga === 'coordinator' ? '<span class="chip koord">Koordinator</span>' : '<span class="muted">Korisnik</span>'}</td>
-      <td class="${k.nadleznost ? 'r-wide' : 'r-empty'}" data-label="Nadležnost">${scopeCell(k)}</td>
-      <td data-label="Status"><span class="chip ${st[1]}">${st[0]}</span>${k.status === 'rejected' && k.razlog ? `<span class="sub" title="${esc(k.razlog)}">razlog: ${esc(k.razlog.slice(0, 40))}</span>` : ''}</td>
+      <td data-label="Status" class="r-status">${stateIcon(st[2], stTip, st[1])}<span class="st-txt">${esc(st[0])}</span></td>
       <td class="muted" data-label="Poslednja prijava">${esc(fmtDate(k.poslednjaPrijava)) || 'nikad'}</td>
       <td class="muted" data-label="Dodao ili odobrio">${who ? esc(who) + `<span class="sub">${esc(fmtDate(k.odluceno || k.dodato))}</span>` : ''}</td>
       <td class="actions r-actions">
-        ${k.moze.link ? `<button class="btn line sm" data-pa="link" data-email="${esc(k.email)}" title="Link za postavljanje lozinke">${icon('key')}<span class="sr-only">Link za lozinku</span></button>` : ''}
-        ${k.moze.izmena ? `<button class="btn line sm" data-pa="edit" data-email="${esc(k.email)}">Izmeni</button>` : ''}
-        ${k.moze.ukloni ? `<button class="btn danger-line sm" data-pa="disable" data-email="${esc(k.email)}">Ukloni pristup</button>` : ''}
-        ${k.moze.vrati ? `<button class="btn primary sm" data-pa="enable" data-email="${esc(k.email)}">Vrati pristup</button>` : ''}
+        ${k.moze.link ? iconBtn('key', 'Link za postavljanje lozinke', `data-pa="link" ${em}`) : ''}
+        ${k.moze.izmena ? iconBtn('edit', 'Izmeni korisnika', `data-pa="edit" ${em}`) : ''}
+        ${k.moze.ukloni ? iconBtn('ban', 'Ukloni pristup', `data-pa="disable" ${em}`, 'danger-line') : ''}
+        ${k.moze.vrati ? iconBtn('undo', 'Vrati pristup', `data-pa="enable" ${em}`, 'primary') : ''}
       </td></tr>`;
   }
   return h + '</tbody></table></div></section>';
