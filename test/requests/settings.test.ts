@@ -63,6 +63,34 @@ describe('Podešavanja (opštine i regioni)', () => {
   });
 });
 
+describe('keš spiska opština', () => {
+  it('izmena u Podešavanjima odmah važi i kad je spisak već u kešu', async () => {
+    const a = await admin();
+    type Me = { opstine: Array<{ opstine: Array<{ id: number; name: string }> }>; radimKao: Array<{ id: number; name: string }> };
+    const me = async () => json<Me>(await call('/api/me', asUser(a)));
+    const names = (m: Me) => m.opstine.flatMap(r => r.opstine.map(o => o.name));
+    await me(); // spisak ulazi u keš
+    const name = 'Keš ' + uniqueEmail('o').slice(0, 8);
+    expect((await post(a, '/api/settings/municipality-add', { name, regionId: await rid('Istok') })).status).toBe(200);
+    let m = await me();
+    expect(names(m)).toContain(name);
+    expect(m.radimKao.some(o => o.name === name)).toBe(true);
+    const id = await municipalityId(name);
+    const novo = name.replace('Keš', 'Nov');
+    expect((await post(a, '/api/settings/municipality-update', { id, name: novo })).status).toBe(200);
+    m = await me();
+    expect(names(m)).toContain(novo);
+    expect(names(m)).not.toContain(name);
+    expect((await post(a, '/api/settings/municipality-update', { id, active: false, potvrda: true })).status).toBe(200);
+    m = await me();
+    expect(names(m)).not.toContain(novo);
+    expect(m.radimKao.some(o => o.id === id)).toBe(false);
+    // verzija keša se ne prikazuje među izmenama podešavanja
+    const app = await json<{ izmene: Array<{ key: string }> }>(await call('/api/settings/app', asUser(a)));
+    expect(app.izmene.some(x => x.key.startsWith('_'))).toBe(false);
+  });
+});
+
 describe('dnevnik izmena', () => {
   it('admin vidi poslednje izmene, ostali ne', async () => {
     const a = await admin();

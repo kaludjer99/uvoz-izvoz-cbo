@@ -11,6 +11,7 @@ import { MAX } from '../../public/shared/config.js';
 import { nowIso, shortId } from '../lib/util';
 import { fail } from '../lib/errors';
 import { getSettings } from '../lib/settings';
+import { activeMunicipalitiesCached } from '../lib/geo';
 
 export const requests = new Router<AppEnv>();
 export const slots = new Router<AppEnv>();
@@ -18,26 +19,59 @@ export const state = new Router<AppEnv>();
 
 // ===================== citanje =====================
 
-/** Sva mesta koja nisu otkazana, sa podacima zahteva, u obliku redova kao u Code.gs (readRows_). */
+/**
+ * Sva mesta koja nisu otkazana, sa podacima zahteva, u obliku redova kao u Code.gs (readRows_).
+ * Stedi citanja u D1: mesta i zahtevi se citaju po jednom (bez spajanja po redu), imena opstina
+ * dolaze iz kesa (lib/geo.ts), a samo opstine kojih nema u kesu (deaktivirane) citaju se posebno.
+ * Rezultat je isti kao ranije spajanje u jednom upitu (vidi test "readRows isto kao spajanje").
+ */
 export async function readRows(db: D1Database) {
-  const { results } = await db.prepare(`SELECT s.id, s.request_id AS grupa, s.seq, s.status,
-      r.created_at AS kreirano, r.created_by AS kreirao, cu.name AS kreiraoIme, rg.name AS region, rg.id AS regionId, m.name AS opstina, r.municipality_id AS opstinaId,
-      r.function AS funkcija, r.priority AS prioritet, r.voting AS glasanje, r.note AS napomena,
-      gm.name AS daje, s.giver_municipality_id AS dajeId, s.filled_by AS popunio, s.filled_at AS popunjeno,
-      s.first_name AS ime, s.last_name AS prezime, s.jmbg, s.residence_place AS mesto, s.residence_address AS adresa,
-      s.phone AS telefon, s.email AS mejl, s.training AS obuka, s.own_accommodation AS smestaj, s.own_transport AS prevoz,
-      CASE WHEN s.status = 'Popunjen' THEN CASE s.contacted WHEN 1 THEN 'Da' ELSE 'Ne' END ELSE '' END AS kontaktiran,
-      s.comment AS komentar, s.updated_at AS izmenjeno, s.updated_by AS izmenio
-    FROM slots s JOIN requests r ON r.id = s.request_id JOIN municipalities m ON m.id = r.municipality_id
-    JOIN regions rg ON rg.id = m.region_id LEFT JOIN municipalities gm ON gm.id = s.giver_municipality_id
-    LEFT JOIN users cu ON cu.email = r.created_by
-    WHERE s.status <> 'Otkazan' ORDER BY r.created_at, s.request_id, s.seq`).all<Record<string, unknown>>();
-  // prazna polja kao prazni stringovi (kao u tabeli), brojevi ostaju brojevi
-  return results.map(r => {
-    const o: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(r)) o[k] = v == null ? '' : v;
-    return o;
-  });
+  const [rq, sl] = await db.batch([
+    db.prepare(`SELECT r.id, r.created_at, r.created_by, cu.name AS kreiraoIme, r.municipality_id, r.function, r.priority, r.voting, r.note
+      FROM requests r LEFT JOIN users cu ON cu.email = r.created_by`),
+    db.prepare(`SELECT id, request_id, seq, status, giver_municipality_id, filled_by, filled_at, first_name, last_name, jmbg,
+      residence_place, residence_address, phone, email, training, own_accommodation, own_transport, contacted, comment, updated_at, updated_by
+      FROM slots WHERE status <> 'Otkazan'`),
+  ]);
+  type Req = { id: string; created_at: string; created_by: string; kreiraoIme: string | null; municipality_id: number; function: string; priority: string; voting: string; note: string | null };
+  type Slot = Record<string, unknown> & { request_id: string; seq: number; giver_municipality_id: number | null; contacted: number | null; status: string };
+  const reqs = new Map((rq.results as Req[]).map(r => [r.id, r]));
+  const muni = new Map<number, { name: string; region_id: number; region: string }>();
+  for (const m of await activeMunicipalitiesCached(db)) muni.set(m.id, m);
+  const need = new Set<number>();
+  for (const r of reqs.values()) if (!muni.has(r.municipality_id)) need.add(r.municipality_id);
+  for (const s of sl.results as Slot[]) if (s.giver_municipality_id != null && !muni.has(s.giver_municipality_id)) need.add(s.giver_municipality_id);
+  const all = [...need];
+  for (let i = 0; i < all.length; i += 90) { // D1 dozvoljava najvise 100 parametara po upitu
+    const ids = all.slice(i, i + 90);
+    const { results } = await db.prepare(`SELECT m.id, m.name, m.region_id, rg.name AS region FROM municipalities m JOIN regions rg ON rg.id = m.region_id
+      WHERE m.id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<{ id: number; name: string; region_id: number; region: string }>();
+    for (const m of results) muni.set(m.id, m);
+  }
+  const out: Array<Record<string, unknown> & { _k: [string, string, number] }> = [];
+  for (const s of sl.results as Slot[]) {
+    const r = reqs.get(s.request_id);
+    const m = r && muni.get(r.municipality_id);
+    if (!r || !m) continue; // isto kao unutrasnje spajanje: bez zahteva ili opstine red se ne prikazuje
+    const gm = s.giver_municipality_id != null ? muni.get(s.giver_municipality_id) : undefined;
+    const row: Record<string, unknown> = {
+      id: s.id, grupa: s.request_id, seq: s.seq, status: s.status,
+      kreirano: r.created_at, kreirao: r.created_by, kreiraoIme: r.kreiraoIme, region: m.region, regionId: m.region_id, opstina: m.name, opstinaId: r.municipality_id,
+      funkcija: r.function, prioritet: r.priority, glasanje: r.voting, napomena: r.note,
+      daje: gm ? gm.name : null, dajeId: s.giver_municipality_id, popunio: s.filled_by, popunjeno: s.filled_at,
+      ime: s.first_name, prezime: s.last_name, jmbg: s.jmbg, mesto: s.residence_place, adresa: s.residence_address,
+      telefon: s.phone, mejl: s.email, obuka: s.training, smestaj: s.own_accommodation, prevoz: s.own_transport,
+      kontaktiran: s.status === 'Popunjen' ? (s.contacted === 1 ? 'Da' : 'Ne') : '',
+      komentar: s.comment, izmenjeno: s.updated_at, izmenio: s.updated_by,
+    };
+    // prazna polja kao prazni stringovi (kao u tabeli), brojevi ostaju brojevi
+    for (const k of Object.keys(row)) if (row[k] == null) row[k] = '';
+    out.push(Object.assign(row, { _k: [r.created_at, s.request_id, s.seq] as [string, string, number] }));
+  }
+  // ORDER BY r.created_at, s.request_id, s.seq (binarno poredjenje kao u SQLite)
+  const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  out.sort((a, b) => cmp(a._k[0], b._k[0]) || cmp(a._k[1], b._k[1]) || a._k[2] - b._k[2]);
+  return out.map(({ _k, ...row }) => row);
 }
 
 state.get('/', async c => {

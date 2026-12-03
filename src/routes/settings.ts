@@ -9,6 +9,7 @@ import { audit } from '../lib/audit';
 import { text, nowIso } from '../lib/util';
 import { fail } from '../lib/errors';
 import { getSettings, LIST_KEYS, type ListKey } from '../lib/settings';
+import { GEO_KEY } from '../lib/geo';
 
 export const settings = new Router<AppEnv>();
 export const backup = new Router<AppEnv>();
@@ -191,7 +192,7 @@ settings.get('/app', async c => {
     liste[k] = s[k].map(v => ({ v, n: used.get(v) ?? 0 }));
     vanListe[k] = results.filter(r => r.v && !s[k].includes(r.v));
   }
-  const { results: izmene } = await db.prepare('SELECT key, updated_by, updated_at FROM app_settings').all();
+  const { results: izmene } = await db.prepare('SELECT key, updated_by, updated_at FROM app_settings WHERE key <> ?').bind(GEO_KEY).all();
   return c.json({
     pravila: { koordinatorOdobrava: s.koordinatorOdobrava, maxMesta: s.maxMesta, prijemOtvoren: s.prijemOtvoren },
     liste, vanListe, prioriteti: s.prioriteti, izmene,

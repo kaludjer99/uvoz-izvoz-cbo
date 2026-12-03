@@ -1,6 +1,7 @@
 // Nadleznost: JEDINO mesto gde se racuna koje opstine korisnik pokriva.
 // Koriste je "Radim kao", kartica Pristup, izvoz i podrazumevani prikaz mape.
 import type { AuthUser } from './context';
+import { activeMunicipalitiesCached } from '../lib/geo';
 
 export interface ScopeItems { regions: number[]; municipalities: number[] }
 
@@ -30,20 +31,18 @@ export async function effectiveScope(db: D1Database, user: AuthUser): Promise<Sc
   const own = user.municipality_id;
   if (user.status !== 'active') return { all: false, managed: new Set(), actAs: new Set(), items: { regions: [], municipalities: [] } };
   if (user.role === 'admin') {
-    const { results } = await db.prepare('SELECT m.id FROM municipalities m JOIN regions r ON r.id = m.region_id WHERE m.active = 1 AND r.active = 1').all<{ id: number }>();
-    const ids = new Set(results.map(r => r.id));
+    const ids = new Set((await activeMunicipalitiesCached(db)).map(m => m.id));
     return { all: true, managed: ids, actAs: ids, items: { regions: [], municipalities: [] } };
   }
   if (user.role === 'coordinator') {
     // Region se cuva kao region, pa opstina kasnije dodata u region automatski ulazi u nadleznost.
-    const { results } = await db.prepare(`SELECT m.id FROM municipalities m JOIN regions rg ON rg.id = m.region_id WHERE m.active = 1 AND rg.active = 1 AND (
-        m.region_id IN (SELECT region_id FROM user_scopes WHERE email = ?1 AND region_id IS NOT NULL)
-        OR m.id IN (SELECT municipality_id FROM user_scopes WHERE email = ?1 AND municipality_id IS NOT NULL))`)
-      .bind(user.email).all<{ id: number }>();
-    const managed = new Set(results.map(r => r.id));
+    // aktivne opstine iz kesa + sacuvane stavke nadleznosti (isti rezultat kao ranije SQL, bez citanja cele tabele)
+    const items = await scopeItems(db, user.email);
+    const regs = new Set(items.regions), muns = new Set(items.municipalities);
+    const managed = new Set((await activeMunicipalitiesCached(db)).filter(m => regs.has(m.region_id) || muns.has(m.id)).map(m => m.id));
     const actAs = new Set(managed);
     if (own) actAs.add(own);
-    return { all: false, managed, actAs, items: await scopeItems(db, user.email) };
+    return { all: false, managed, actAs, items };
   }
   return { all: false, managed: new Set(), actAs: new Set(own ? [own] : []), items: { regions: [], municipalities: [] } };
 }

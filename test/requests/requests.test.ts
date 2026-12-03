@@ -235,3 +235,42 @@ describe('konkurentnost', () => {
     expect(res.map(r => r.status).sort()).toEqual([200, 409]);
   });
 });
+
+// Stari upit (jedno spajanje po redu) kao referenca: novi readRows mora da vrati potpuno isto.
+const LEGACY = `SELECT s.id, s.request_id AS grupa, s.seq, s.status,
+    r.created_at AS kreirano, r.created_by AS kreirao, cu.name AS kreiraoIme, rg.name AS region, rg.id AS regionId, m.name AS opstina, r.municipality_id AS opstinaId,
+    r.function AS funkcija, r.priority AS prioritet, r.voting AS glasanje, r.note AS napomena,
+    gm.name AS daje, s.giver_municipality_id AS dajeId, s.filled_by AS popunio, s.filled_at AS popunjeno,
+    s.first_name AS ime, s.last_name AS prezime, s.jmbg, s.residence_place AS mesto, s.residence_address AS adresa,
+    s.phone AS telefon, s.email AS mejl, s.training AS obuka, s.own_accommodation AS smestaj, s.own_transport AS prevoz,
+    CASE WHEN s.status = 'Popunjen' THEN CASE s.contacted WHEN 1 THEN 'Da' ELSE 'Ne' END ELSE '' END AS kontaktiran,
+    s.comment AS komentar, s.updated_at AS izmenjeno, s.updated_by AS izmenio
+  FROM slots s JOIN requests r ON r.id = s.request_id JOIN municipalities m ON m.id = r.municipality_id
+  JOIN regions rg ON rg.id = m.region_id LEFT JOIN municipalities gm ON gm.id = s.giver_municipality_id
+  LEFT JOIN users cu ON cu.email = r.created_by
+  WHERE s.status <> 'Otkazan' ORDER BY r.created_at, s.request_id, s.seq`;
+
+describe('citanje redova', () => {
+  it('readRows isto kao spajanje (i sa otkazanim mestima i deaktiviranom opstinom)', async () => {
+    const { readRows } = await import('../../src/routes/requests');
+    const bor = await user('Bor'), kl = await user('Kladovo'), za = await user('Zaječar');
+    const a = await newRequest(bor, 3);
+    const b = await newRequest(kl, 2, { napomena: '' });
+    await post(kl, '/api/slots/fill', { requestId: a, osoba: person() });
+    const f = await json<Done>(await post(za, '/api/slots/fill', { requestId: a, osoba: person({ mejl: '', obuka: '', smestaj: '' }) }));
+    const filled = slotsOf(f.rows, a).filter(r => r.status === 'Popunjen');
+    await post(bor, '/api/slots/contact', { id: filled[0].id, kontaktiran: true, komentar: 'Javio se' });
+    await post(bor, '/api/slots/fill', { requestId: b, osoba: person() });
+    await post(kl, '/api/requests/cancel-open', { id: b, n: 1 });
+    // opstina koja daje se deaktivira direktno u bazi: ime mora i dalje da se vidi
+    await db().prepare("UPDATE municipalities SET active = 0 WHERE name = 'Zaječar'").run();
+    const { results } = await db().prepare(LEGACY).all<Record<string, unknown>>();
+    const legacy = results.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v == null ? '' : v])));
+    const { resetGeoCache } = await import('../../src/lib/geo');
+    resetGeoCache(); // kes bez Zajecara: ime se cita posebno
+    const now = await readRows(db());
+    expect(legacy.length).toBeGreaterThan(3);
+    expect(now).toEqual(legacy);
+    await db().prepare("UPDATE municipalities SET active = 1 WHERE name = 'Zaječar'").run();
+  });
+});

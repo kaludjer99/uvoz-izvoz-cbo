@@ -163,6 +163,8 @@ Uvoz starih podataka (faza 7 iz specifikacije) **trenutno nije napravljen** jer 
   npx wrangler d1 export uvoz-izvoz-cbo --remote --env production --output kopija.sql
   ```
 
+**Potrošnja D1 (čitanja i upisi):** spisak opština se drži u kešu servera i ponovo čita samo kad se opštine ili regioni promene (okidači u bazi menjaju ključ `_geo_verzija`, migracija 0004). Spisak mesta se čita bez spajanja po redu. Potrošnja se vidi komandom `npx wrangler d1 insights uvoz-izvoz-cbo --env production --sort-by reads --timePeriod 1d`.
+
 ## 10. Mejl obaveštenja
 
 Aplikacija **ne šalje mejlove** (svesna odluka). Broj zahteva za pristup na čekanju vidi se na kartici **Pristup**, a pozivi se šalju kopiranjem teksta.

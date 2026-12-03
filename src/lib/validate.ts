@@ -3,6 +3,7 @@ import { MAX } from '../../public/shared/config.js';
 import { fail } from './errors';
 import { text } from './util';
 import type { Role } from '../authz/context';
+import { activeMunicipalitiesCached } from './geo';
 
 export const ROLES: Role[] = ['user', 'coordinator', 'admin'];
 
@@ -36,8 +37,7 @@ export async function municipality(db: D1Database, id: unknown): Promise<Municip
   return m!;
 }
 
+/** Aktivne opstine u aktivnim regionima (iz kesa, vidi lib/geo.ts). */
 export async function activeMunicipalities(db: D1Database): Promise<MunicipalityRow[]> {
-  const { results } = await db.prepare(`SELECT m.id, m.name, m.region_id, r.name AS region, m.active, m.map_name FROM municipalities m
-    JOIN regions r ON r.id = m.region_id WHERE m.active = 1 AND r.active = 1 ORDER BY r.sort, m.sort, m.name`).all<MunicipalityRow>();
-  return results;
+  return activeMunicipalitiesCached(db);
 }
