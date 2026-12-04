@@ -36,7 +36,7 @@ settings.get('/list', async c => {
   admin(c);
   const db = c.env.DB;
   const { results: regioni } = await db.prepare('SELECT id, name, sort, active FROM regions ORDER BY sort, name').all();
-  const { results: opstine } = await db.prepare(`SELECT m.id, m.name, m.region_id, m.active, m.map_name,
+  const { results: opstine } = await db.prepare(`SELECT m.id, m.name, m.region_id, m.active, m.map_name, m.analytic_priority, m.analytic_score, m.analytic_bm,
       (SELECT COUNT(*) FROM requests r WHERE r.municipality_id = m.id) AS zahteva,
       (SELECT COUNT(*) FROM slots s WHERE s.giver_municipality_id = m.id AND s.status = 'Popunjen') AS datihLjudi,
       (SELECT COUNT(*) FROM users u WHERE u.municipality_id = m.id) AS korisnika
@@ -97,13 +97,20 @@ settings.post('/municipality-update', async c => {
   const u = admin(c);
   const db = c.env.DB;
   const b = await readJson(c);
-  const m = await db.prepare('SELECT id, name, region_id, active, map_name FROM municipalities WHERE id = ?').bind(Number(b.id))
-    .first<{ id: number; name: string; region_id: number; active: number; map_name: string | null }>();
+  const m = await db.prepare('SELECT id, name, region_id, active, map_name, analytic_priority FROM municipalities WHERE id = ?').bind(Number(b.id))
+    .first<{ id: number; name: string; region_id: number; active: number; map_name: string | null; analytic_priority: number | null }>();
   if (!m) fail(404, 'Opština nije pronađena.');
   const name = b.name !== undefined ? cleanTitle(b.name, 'opštine') : m!.name;
   const regionId = b.regionId !== undefined ? Number(b.regionId) : m!.region_id;
   const active = b.active !== undefined ? (b.active ? 1 : 0) : m!.active;
   const mapName = b.mapName !== undefined ? (text(b.mapName, 80) || null) : m!.map_name;
+  // analiticki prioritet: 1 do 5, ili prazno (nije unet)
+  let ap = m!.analytic_priority;
+  if (b.analyticPriority !== undefined) {
+    const n = b.analyticPriority === null || b.analyticPriority === '' ? null : Number(b.analyticPriority);
+    if (n !== null && !(Number.isInteger(n) && n >= 1 && n <= 5)) fail(400, 'Analitički prioritet mora biti od 1 do 5.');
+    ap = n;
+  }
   if (regionId !== m!.region_id && !(await db.prepare('SELECT 1 FROM regions WHERE id = ?').bind(regionId).first())) fail(400, 'Izaberi region.');
   // Premestanje ili deaktivacija opstine koja ima podatke: potrebna potvrda.
   if ((regionId !== m!.region_id || (!active && m!.active)) && !b.potvrda) {
@@ -122,9 +129,9 @@ settings.post('/municipality-update', async c => {
   }
   try {
     await db.batch([
-      db.prepare('UPDATE municipalities SET name = ?, region_id = ?, active = ?, map_name = ? WHERE id = ?').bind(name, regionId, active, mapName, m!.id),
+      db.prepare('UPDATE municipalities SET name = ?, region_id = ?, active = ?, map_name = ?, analytic_priority = ? WHERE id = ?').bind(name, regionId, active, mapName, ap, m!.id),
       audit(db, { actor: u.email, action: 'opstina-izmenjena', entity: 'municipality', entityId: m!.id,
-        details: { staro: { name: m!.name, region: m!.region_id, active: m!.active, mapa: m!.map_name }, novo: { name, region: regionId, active, mapa: mapName } } }),
+        details: { staro: { name: m!.name, region: m!.region_id, active: m!.active, mapa: m!.map_name }, novo: { name, region: regionId, active, mapa: mapName, analitickiPrioritet: ap } } }),
     ]);
   } catch (e) { if (isUnique(e)) fail(409, 'Opština sa tim imenom već postoji.'); throw e; }
   return c.json({ ok: true, msg: 'Opština je sačuvana.' });

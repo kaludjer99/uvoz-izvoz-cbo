@@ -23,7 +23,7 @@ export function render(main) {
   </tr></thead><tbody>`;
   for (const r of rs) {
     const can = canGiver(r.dajeId);
-    h += `<tr><td class="r-title">${esc(r.ime)} ${esc(r.prezime)}</td><td class="mono" data-label="JMBG">${r.jmbg ? esc(r.jmbg) : '<span class="no">nema</span>'}</td><td class="mono" data-label="Telefon">${esc(r.telefon) || '<span class="no">nema</span>'}</td>
+    h += `<tr><td class="r-title">${esc(r.ime)} ${esc(r.prezime)}${r.napomenaDaje ? ' ' + stateIcon('note', `Vaša napomena za opštinu ${r.opstina}: ${r.napomenaDaje}`, 'warn') : ''}</td><td class="mono" data-label="JMBG">${r.jmbg ? esc(r.jmbg) : '<span class="no">nema</span>'}</td><td class="mono" data-label="Telefon">${esc(r.telefon) || '<span class="no">nema</span>'}</td>
       <td data-label="Funkcija">${esc(r.funkcija)}</td><td data-label="Obuka">${esc(r.obuka) || '<span class="no">nije uneto</span>'}</td><td class="r-wide">${probChips(r)}</td><td class="muted r-sub">ide u ${esc(r.opstina)}<span class="sub">${esc(r.region)}</span></td>
       <td data-label="Kontakt" class="r-status"><span class="cell-ic">${r.kontaktiran === 'Da'
         ? stateIcon('check-circle', `Opština ${r.opstina} je kontaktirala ovu osobu`, 'ok') + '<span class="st-txt">kontaktiran</span>'

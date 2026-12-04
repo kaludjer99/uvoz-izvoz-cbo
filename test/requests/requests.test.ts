@@ -240,11 +240,12 @@ describe('konkurentnost', () => {
 const LEGACY = `SELECT s.id, s.request_id AS grupa, s.seq, s.status,
     r.created_at AS kreirano, r.created_by AS kreirao, cu.name AS kreiraoIme, rg.name AS region, rg.id AS regionId, m.name AS opstina, r.municipality_id AS opstinaId,
     r.function AS funkcija, r.priority AS prioritet, r.voting AS glasanje, r.note AS napomena,
+    m.analytic_priority AS analitPrioritet, m.analytic_score AS analitProsek, m.analytic_bm AS analitBm,
     gm.name AS daje, s.giver_municipality_id AS dajeId, s.filled_by AS popunio, s.filled_at AS popunjeno,
     s.first_name AS ime, s.last_name AS prezime, s.jmbg, s.residence_place AS mesto, s.residence_address AS adresa,
     s.phone AS telefon, s.email AS mejl, s.training AS obuka, s.own_accommodation AS smestaj, s.own_transport AS prevoz,
     CASE WHEN s.status = 'Popunjen' THEN CASE s.contacted WHEN 1 THEN 'Da' ELSE 'Ne' END ELSE '' END AS kontaktiran,
-    s.comment AS komentar, s.updated_at AS izmenjeno, s.updated_by AS izmenio
+    s.comment AS komentar, s.updated_at AS izmenjeno, s.updated_by AS izmenio, s.giver_note AS napomenaDaje
   FROM slots s JOIN requests r ON r.id = s.request_id JOIN municipalities m ON m.id = r.municipality_id
   JOIN regions rg ON rg.id = m.region_id LEFT JOIN municipalities gm ON gm.id = s.giver_municipality_id
   LEFT JOIN users cu ON cu.email = r.created_by
@@ -256,7 +257,7 @@ describe('citanje redova', () => {
     const bor = await user('Bor'), kl = await user('Kladovo'), za = await user('Zaječar');
     const a = await newRequest(bor, 3);
     const b = await newRequest(kl, 2, { napomena: '' });
-    await post(kl, '/api/slots/fill', { requestId: a, osoba: person() });
+    await post(kl, '/api/slots/fill', { requestId: a, osoba: person({ napomena: 'Zvati posle 17h' }) });
     const f = await json<Done>(await post(za, '/api/slots/fill', { requestId: a, osoba: person({ mejl: '', obuka: '', smestaj: '' }) }));
     const filled = slotsOf(f.rows, a).filter(r => r.status === 'Popunjen');
     await post(bor, '/api/slots/contact', { id: filled[0].id, kontaktiran: true, komentar: 'Javio se' });
@@ -272,5 +273,30 @@ describe('citanje redova', () => {
     expect(legacy.length).toBeGreaterThan(3);
     expect(now).toEqual(legacy);
     await db().prepare("UPDATE municipalities SET active = 1 WHERE name = 'Zaječar'").run();
+  });
+});
+
+describe('napomena osobe i analiticki prioritet', () => {
+  it('napomena opstine koja daje se cuva, menja, odbija predugacka i brise pri povlacenju', async () => {
+    const bor = await user('Bor'), kl = await user('Kladovo');
+    const id = await newRequest(bor, 1);
+    expect((await post(kl, '/api/slots/fill', { requestId: id, osoba: person({ napomena: 'x'.repeat(301) }) })).status).toBe(400);
+    const r = await json<Done>(await post(kl, '/api/slots/fill', { requestId: id, osoba: person({ napomena: '  Zvati posle 17h  ' }) }));
+    const slot = slotsOf(r.rows, id)[0];
+    expect(slot.napomenaDaje).toBe('Zvati posle 17h');
+    // ciljana opstina vidi napomenu
+    expect(slotsOf(await state(bor), id)[0].napomenaDaje).toBe('Zvati posle 17h');
+    const u = await json<Done>(await post(kl, '/api/slots/update-person', { id: slot.id, osoba: person({ jmbg: slot.jmbg, napomena: 'Ima auto' }) }));
+    expect(slotsOf(u.rows, id)[0].napomenaDaje).toBe('Ima auto');
+    const rel = await json<Done>(await post(kl, '/api/slots/release', { id: slot.id }));
+    expect(slotsOf(rel.rows, id)[0]).toMatchObject({ status: 'Otvoren', napomenaDaje: '' });
+  });
+
+  it('redovi nose analiticki prioritet opstine koja trazi (PRIORITIZACIJA 2026)', async () => {
+    const bor = await user('Bor'), kl = await user('Kladovo');
+    const a = await newRequest(bor, 1), b = await newRequest(kl, 1);
+    const rows = await state(bor);
+    expect(slotsOf(rows, a)[0]).toMatchObject({ analitPrioritet: 2, analitBm: 48 });
+    expect(slotsOf(rows, b)[0]).toMatchObject({ analitPrioritet: 5 });
   });
 });

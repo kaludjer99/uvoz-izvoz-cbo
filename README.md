@@ -127,7 +127,9 @@ Ručni deploy bez GitHub-a: `npm run deploy`.
 
 **Osoba u Mojim zahtevima:** klik na ime ili red otvara prozor sa svim podacima (kontakt, lični podaci, angažovanje, ko je predložio, komentar), sa dugmadima Pozovi, Kopiraj broj, komentar i oznaka kontakta.
 
-**Osoba:** ime, prezime i telefon su obavezni. Opština koja daje ljude u kartici **Ljudi koje dajemo** vidi da li ju je opština koja ih prima kontaktirala i njen komentar (ikonica sa opisom kad se pređe mišem).
+**Analitički prioritet:** svaka opština ima analitički prioritet iz tabele PRIORITIZACIJA 2026 (1 najviši, 5 najniži; u opisu su ponderisan prosek i ukupan broj BM). Vidi se pored prioriteta koji bira opština u kartici Kome trebaju ljudi, u Mojim zahtevima i u izvozu. Admin ga menja u Podešavanjima → Opštine.
+
+**Osoba:** ime, prezime i telefon su obavezni. Opština koja daje može uz osobu da upiše napomenu za opštinu koja će je zvati (ikonica uz ime, prozor sa podacima, izvoz). Opština koja daje ljude u kartici **Ljudi koje dajemo** vidi da li ju je opština koja ih prima kontaktirala i njen komentar (ikonica sa opisom kad se pređe mišem).
 
 **Uloge:**
 - **Korisnik:** radi u ime svoje opštine.

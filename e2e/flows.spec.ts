@@ -216,6 +216,8 @@ test.describe.serial('tokovi', () => {
     expect(tsv.split('\n')[0]).toContain('Region\tOpština\tPrioritet');
     expect(tsv).toContain('Milan\tPetrović');
     expect(tsv).toContain("'+381641234567");
-    expect(tsv).toMatch(/\tDa\t.*\tKladovo\tU redu$/m);
+    // posle Provere idu napomena opstine koja daje (prazna) i analiticki prioritet Bora (2)
+    expect(tsv).toMatch(/\tDa\t.*\tKladovo\tU redu\t\t2$/m);
+    expect(tsv.split('\n')[0]).toContain('Napomena opštine koja daje\tAnalitički prioritet opštine');
   });
 });

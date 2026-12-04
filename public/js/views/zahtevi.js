@@ -1,7 +1,7 @@
 // 1. Moji zahtevi: SVI zahtevi opstine iz "Radim kao", bez obzira ko ih je napravio (kao viewZahtevi u Index.html).
 import { $, copyText, esc, fmtDate, formError, icon, iconBtn, openModal, plural, stateIcon } from '../ui.js';
 import { checkJmbg } from '../../shared/validators.js';
-import { CONFIG, PRI_CHIP, S, canRequester, groups, kontaktLabel, myOpName, pctBar, probChips, sortGroups } from '../state.js';
+import { CONFIG, PRI_CHIP, S, apBadge, canRequester, groups, kontaktLabel, myOpName, pctBar, probChips, sortGroups } from '../state.js';
 import { act } from '../app.js';
 import { exportModal } from '../export.js';
 
@@ -26,7 +26,7 @@ function personRow(r, can) {
   return `<tr class="person-row${r.kontaktiran === 'Da' ? ' is-contacted' : ''}" data-act="person-view" data-id="${esc(r.id)}">
     <td class="c-check"><label class="sr-only" for="${id}">${esc(kontaktLabel(r, true))}: ${esc(r.ime)} ${esc(r.prezime)}</label>
       <input type="checkbox" class="check" id="${id}" data-change="contact" data-id="${esc(r.id)}" ${r.kontaktiran === 'Da' ? 'checked' : ''} ${can ? '' : 'disabled'} title="${esc(kontaktLabel(r, true))}"></td>
-    <td class="name"><button type="button" class="pname" data-act="person-view" data-id="${esc(r.id)}" title="Otvori sve podatke o osobi"><b>${esc(r.ime)} ${esc(r.prezime)}</b></button><small>daje ${esc(r.daje)}</small></td>
+    <td class="name"><span class="cell-ic"><button type="button" class="pname" data-act="person-view" data-id="${esc(r.id)}" title="Otvori sve podatke o osobi"><b>${esc(r.ime)} ${esc(r.prezime)}</b></button>${r.napomenaDaje ? stateIcon('note', `Napomena opštine ${r.daje}: ${r.napomenaDaje}`, 'warn') : ''}</span><small>daje ${esc(r.daje)}</small></td>
     <td class="probs-cell">${probChips(r)}</td>
     <td data-label="JMBG" class="mono">${r.jmbg ? esc(r.jmbg) : '<span class="no">nema</span>'}</td>
     <td data-label="Telefon" class="mono">${r.telefon ? esc(r.telefon) : '<span class="no">nema</span>'}</td>
@@ -47,7 +47,7 @@ function card(g) {
   let h = `<article class="reqc${g.prioritet === 'Visok' && g.otvoreno ? ' urgent' : ''}" aria-label="Zahtev ${esc(g.funkcija)}, ${esc(g.prioritet)} prioritet">
     <div class="req-hd">
       <div>
-        <div class="req-tags"><span class="chip violet">${esc(g.funkcija)}</span><span class="chip ${PRI_CHIP[g.prioritet] || ''}"><span class="dot"></span>${esc(g.prioritet)} prioritet</span>
+        <div class="req-tags"><span class="chip violet">${esc(g.funkcija)}</span><span class="chip ${PRI_CHIP[g.prioritet] || ''}"><span class="dot"></span>${esc(g.prioritet)} prioritet</span><span class="ap-tag">${apBadge(g, true)}</span>
           ${g.glasanje ? `<span class="chip">${esc(g.glasanje)}</span>` : ''}<span class="author">napravio/la ${esc(who)}, ${esc(fmtDate(g.kreirano, false))}</span></div>
         <div class="req-title"><span class="big">${g.popunjeno}<span class="of"> / ${g.trazeno} popunjeno</span></span>
           <span class="stats">kompletno <b>${g.kompletno}</b> · kontaktirano <b>${g.kontaktirano}</b>${g.otvoreno ? ` · <b class="fali">fali ${g.otvoreno}</b>` : ''}</span></div>
@@ -213,6 +213,7 @@ function personView(el, e) {
         ${row('Lični smeštaj', yn(r.smestaj))}
         ${row('Lični prevoz', yn(r.prevoz))}
         ${g.prioritet ? row('Prioritet zahteva', esc(g.prioritet)) : ''}
+        ${row('Analitički prioritet opštine', apBadge(r))}
         ${g.glasanje ? row('Glasanje', esc(g.glasanje)) : ''}
       </dl>
       <h4 class="pv-h">Ko je predložio</h4>
@@ -221,6 +222,8 @@ function personView(el, e) {
         ${row('Upisao/la', `${esc(r.popunio) || none('nepoznato')}${r.popunjeno ? `<span class="sub">${esc(fmtDate(r.popunjeno))}</span>` : ''}`)}
         ${r.izmenjeno && r.izmenjeno !== r.popunjeno ? row('Poslednja izmena', `${esc(r.izmenio)}<span class="sub">${esc(fmtDate(r.izmenjeno))}</span>`) : ''}
       </dl>
+      <h4 class="pv-h">Napomena opštine koja daje</h4>
+      <p class="pv-com">${r.napomenaDaje ? esc(r.napomenaDaje) : none('Nema napomene.')}</p>
       <h4 class="pv-h">Komentar vaše opštine</h4>
       <p class="pv-com">${r.komentar ? esc(r.komentar) : none('Nema komentara.')}</p>
     </div>

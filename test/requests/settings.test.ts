@@ -91,6 +91,21 @@ describe('keš spiska opština', () => {
   });
 });
 
+describe('analitički prioritet u Podešavanjima', () => {
+  it('admin menja prioritet 1 do 5 ili ga briše; drugo se odbija', async () => {
+    const a = await admin();
+    const id = await municipalityId('Bor');
+    expect((await post(a, '/api/settings/municipality-update', { id, analyticPriority: 6 })).status).toBe(400);
+    expect((await post(a, '/api/settings/municipality-update', { id, analyticPriority: 1 })).status).toBe(200);
+    const ap = async () => (await testEnv.DB.prepare('SELECT analytic_priority AS p FROM municipalities WHERE id = ?').bind(id).first<{ p: number | null }>())!.p;
+    expect(await ap()).toBe(1);
+    expect((await post(a, '/api/settings/municipality-update', { id, analyticPriority: null })).status).toBe(200);
+    expect(await ap()).toBe(null);
+    expect((await post(a, '/api/settings/municipality-update', { id, analyticPriority: 2 })).status).toBe(200);
+    expect(await ap()).toBe(2);
+  });
+});
+
 describe('dnevnik izmena', () => {
   it('admin vidi poslednje izmene, ostali ne', async () => {
     const a = await admin();

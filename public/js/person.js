@@ -3,11 +3,12 @@
 import { $, esc, formError, icon, openModal } from './ui.js';
 import { CONFIG, S, groups, myOpName } from './state.js';
 import { checkJmbg, emailOk, normPhone, phoneOk } from '../shared/validators.js';
+import { MAX } from '../shared/config.js';
 import { act } from './app.js';
 
 const opts = (list, sel, empty) => `<option value="">${esc(empty)}</option>` + list.map(v => `<option ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
 const v = id => ($('#' + id) || {}).value || '';
-const KEYS = ['ime', 'prezime', 'jmbg', 'telefon', 'mejl', 'mesto', 'adresa', 'obuka', 'smestaj', 'prevoz'];
+const KEYS = ['ime', 'prezime', 'jmbg', 'telefon', 'mejl', 'mesto', 'adresa', 'obuka', 'smestaj', 'prevoz', 'napomena'];
 
 function personModal(id, grupa) {
   const r = id ? S.rows.find(x => x.id === id) : {};
@@ -26,6 +27,7 @@ function personModal(id, grupa) {
       <div class="f"><label for="p-obuka">Nivo obuke</label><select id="p-obuka">${opts(CONFIG.obuka, r.obuka, 'Nije uneto')}</select></div>
       <div class="f"><label for="p-smestaj">Lični smeštaj</label><select id="p-smestaj">${opts(CONFIG.daNe, r.smestaj, 'Nije uneto')}</select></div>
       <div class="f"><label for="p-prevoz">Lični prevoz</label><select id="p-prevoz">${opts(CONFIG.daNe, r.prevoz, 'Nije uneto')}</select></div>
+      <div class="f full"><label for="p-napomena">Napomena za opštinu koja će zvati (nije obavezno)</label><textarea id="p-napomena" rows="2" maxlength="${MAX.napomenaOsobe}" placeholder="npr. zvati posle 17h, ima iskustva kao predsednik BO">${esc(r.napomenaDaje || '')}</textarea></div>
     </div>
     <div id="m-err" style="margin-top:12px"></div>
     <div class="actions-row"><button type="button" class="btn line" data-action="modal-close">Otkaži</button><button class="btn primary" type="submit">${id ? 'Sačuvaj' : icon('plus') + 'Dodaj'}</button></div></form>`, { wide: true });

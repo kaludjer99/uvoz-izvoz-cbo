@@ -30,13 +30,14 @@ export async function readRows(db: D1Database) {
     db.prepare(`SELECT r.id, r.created_at, r.created_by, cu.name AS kreiraoIme, r.municipality_id, r.function, r.priority, r.voting, r.note
       FROM requests r LEFT JOIN users cu ON cu.email = r.created_by`),
     db.prepare(`SELECT id, request_id, seq, status, giver_municipality_id, filled_by, filled_at, first_name, last_name, jmbg,
-      residence_place, residence_address, phone, email, training, own_accommodation, own_transport, contacted, comment, updated_at, updated_by
+      residence_place, residence_address, phone, email, training, own_accommodation, own_transport, giver_note, contacted, comment, updated_at, updated_by
       FROM slots WHERE status <> 'Otkazan'`),
   ]);
   type Req = { id: string; created_at: string; created_by: string; kreiraoIme: string | null; municipality_id: number; function: string; priority: string; voting: string; note: string | null };
   type Slot = Record<string, unknown> & { request_id: string; seq: number; giver_municipality_id: number | null; contacted: number | null; status: string };
   const reqs = new Map((rq.results as Req[]).map(r => [r.id, r]));
-  const muni = new Map<number, { name: string; region_id: number; region: string }>();
+  type Mun = { name: string; region_id: number; region: string; analytic_priority?: number | null; analytic_score?: number | null; analytic_bm?: number | null };
+  const muni = new Map<number, Mun>();
   for (const m of await activeMunicipalitiesCached(db)) muni.set(m.id, m);
   const need = new Set<number>();
   for (const r of reqs.values()) if (!muni.has(r.municipality_id)) need.add(r.municipality_id);
@@ -44,8 +45,8 @@ export async function readRows(db: D1Database) {
   const all = [...need];
   for (let i = 0; i < all.length; i += 90) { // D1 dozvoljava najvise 100 parametara po upitu
     const ids = all.slice(i, i + 90);
-    const { results } = await db.prepare(`SELECT m.id, m.name, m.region_id, rg.name AS region FROM municipalities m JOIN regions rg ON rg.id = m.region_id
-      WHERE m.id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<{ id: number; name: string; region_id: number; region: string }>();
+    const { results } = await db.prepare(`SELECT m.id, m.name, m.region_id, rg.name AS region, m.analytic_priority, m.analytic_score, m.analytic_bm FROM municipalities m JOIN regions rg ON rg.id = m.region_id
+      WHERE m.id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<Mun & { id: number }>();
     for (const m of results) muni.set(m.id, m);
   }
   const out: Array<Record<string, unknown> & { _k: [string, string, number] }> = [];
@@ -58,11 +59,12 @@ export async function readRows(db: D1Database) {
       id: s.id, grupa: s.request_id, seq: s.seq, status: s.status,
       kreirano: r.created_at, kreirao: r.created_by, kreiraoIme: r.kreiraoIme, region: m.region, regionId: m.region_id, opstina: m.name, opstinaId: r.municipality_id,
       funkcija: r.function, prioritet: r.priority, glasanje: r.voting, napomena: r.note,
+      analitPrioritet: m.analytic_priority, analitProsek: m.analytic_score, analitBm: m.analytic_bm,
       daje: gm ? gm.name : null, dajeId: s.giver_municipality_id, popunio: s.filled_by, popunjeno: s.filled_at,
       ime: s.first_name, prezime: s.last_name, jmbg: s.jmbg, mesto: s.residence_place, adresa: s.residence_address,
       telefon: s.phone, mejl: s.email, obuka: s.training, smestaj: s.own_accommodation, prevoz: s.own_transport,
       kontaktiran: s.status === 'Popunjen' ? (s.contacted === 1 ? 'Da' : 'Ne') : '',
-      komentar: s.comment, izmenjeno: s.updated_at, izmenio: s.updated_by,
+      komentar: s.comment, izmenjeno: s.updated_at, izmenio: s.updated_by, napomenaDaje: s.giver_note,
     };
     // prazna polja kao prazni stringovi (kao u tabeli), brojevi ostaju brojevi
     for (const k of Object.keys(row)) if (row[k] == null) row[k] = '';
@@ -129,8 +131,8 @@ async function done(c: Ctx, msg: string) {
   return c.json({ ok: true, msg, rows: await readRows(c.env.DB) });
 }
 
-const personBinds = (p: Person) => [p.ime, p.prezime, p.jmbg, p.mesto, p.adresa, p.telefon, p.mejl, p.obuka, p.smestaj, p.prevoz];
-const PERSON_SET = `first_name = ?, last_name = ?, jmbg = ?, residence_place = ?, residence_address = ?, phone = ?, email = ?, training = ?, own_accommodation = ?, own_transport = ?`;
+const personBinds = (p: Person) => [p.ime, p.prezime, p.jmbg, p.mesto, p.adresa, p.telefon, p.mejl, p.obuka, p.smestaj, p.prevoz, p.napomena];
+const PERSON_SET = `first_name = ?, last_name = ?, jmbg = ?, residence_place = ?, residence_address = ?, phone = ?, email = ?, training = ?, own_accommodation = ?, own_transport = ?, giver_note = ?`;
 
 // ===================== zahtevi =====================
 
@@ -291,7 +293,7 @@ slots.post('/release', async c => {
   await db.batch([
     db.prepare(`UPDATE slots SET status = 'Otvoren', giver_municipality_id = NULL, filled_by = NULL, filled_at = NULL,
       first_name = NULL, last_name = NULL, jmbg = NULL, residence_place = NULL, residence_address = NULL, phone = NULL, email = NULL,
-      training = NULL, own_accommodation = NULL, own_transport = NULL, contacted = 0, comment = '', updated_by = ?, updated_at = ?
+      training = NULL, own_accommodation = NULL, own_transport = NULL, giver_note = '', contacted = 0, comment = '', updated_by = ?, updated_at = ?
       WHERE id = ? AND status = 'Popunjen'`).bind(a.user.email, now, s.id),
     audit(db, { actor: a.user.email, actingAs: s.giver_municipality_id, action: 'povucena-osoba', entity: 'slot', entityId: s.id, details: { osoba: who, ide: s.opstina } }),
   ]);

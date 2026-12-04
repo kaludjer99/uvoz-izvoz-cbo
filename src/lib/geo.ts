@@ -20,7 +20,7 @@ async function version(db: D1Database): Promise<string> {
 export async function activeMunicipalitiesCached(db: D1Database): Promise<MunicipalityRow[]> {
   const v = await version(db);
   if (cache && cache.v === v && Date.now() - cache.at < GEO_TTL_MS) return cache.list;
-  const { results } = await db.prepare(`SELECT m.id, m.name, m.region_id, r.name AS region, m.active, m.map_name FROM municipalities m
+  const { results } = await db.prepare(`SELECT m.id, m.name, m.region_id, r.name AS region, m.active, m.map_name, m.analytic_priority, m.analytic_score, m.analytic_bm FROM municipalities m
     JOIN regions r ON r.id = m.region_id WHERE m.active = 1 AND r.active = 1 ORDER BY r.sort, m.sort, m.name`).all<MunicipalityRow>();
   cache = { v, at: Date.now(), list: results };
   return results;

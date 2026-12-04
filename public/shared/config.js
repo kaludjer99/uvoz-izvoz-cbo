@@ -17,6 +17,7 @@ export const MAX = {
   napomenaPristupa: 300,
   napomenaZahteva: 300,
   komentar: 500,
+  napomenaOsobe: 300,
   osoba: 200,
   razlog: 300,
 };

@@ -36,6 +36,7 @@ export function groups(filterFn) {
     let g = m.get(r.grupa);
     if (!g) {
       g = { grupa: r.grupa, opstina: r.opstina, opstinaId: r.opstinaId, region: r.region, regionId: r.regionId, funkcija: r.funkcija, prioritet: r.prioritet,
+        analitPrioritet: r.analitPrioritet, analitProsek: r.analitProsek, analitBm: r.analitBm,
         glasanje: r.glasanje, napomena: r.napomena, kreirano: r.kreirano, kreirao: r.kreirao, kreiraoIme: r.kreiraoIme, rows: [] };
       m.set(r.grupa, g);
     }
@@ -85,6 +86,15 @@ export function probChips(r) {
 }
 
 export const PRI_CHIP = { Visok: 'chip-red', Srednji: 'chip-amber', Nizak: '' };
+
+/** Analiticki prioritet opstine (PRIORITIZACIJA 2026): 1 najvisi, 5 najnizi. x: red ili grupa sa analitPrioritet. */
+export function apBadge(x, long = false) {
+  const n = +x.analitPrioritet;
+  if (!(n >= 1 && n <= 5)) return '<span class="no" title="Analitički prioritet nije unet">nema</span>';
+  const pr = x.analitProsek !== '' && x.analitProsek != null ? String(Math.round(x.analitProsek * 100) / 100).replace('.', ',') : '';
+  const tip = `Analitički prioritet ${n} od 5 (1 je najviši)` + (pr ? ` · ponderisan prosek ${pr}` : '') + (x.analitBm ? ` · ukupno BM ${x.analitBm}` : '');
+  return `<span class="ap ap-${n}" title="${esc(tip)}" data-sort="${n}">${long ? '<span>Analitički prioritet</span>' : ''}<b>${n}</b></span>`;
+}
 
 /** Sme li da menja zahteve opstine (opstina koja trazi, njen koordinator, admin). Server proverava isto. */
 export const canRequester = opstinaId => S.me.uloga === 'admin' || S.me.radimKao.some(o => o.id === +opstinaId);

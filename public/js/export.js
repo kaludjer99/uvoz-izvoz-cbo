@@ -3,7 +3,7 @@ import { $, copyText, esc, icon, openModal, plural, toast } from './ui.js';
 
 export const EX_HEAD = ['Region', 'Opština', 'Prioritet', 'Mogućnost glasanja', 'Funkcija', 'Ime', 'Prezime', 'JMBG',
   'Mesto prebivališta', 'Adresa prebivališta', 'Broj telefona', 'Imejl adresa', 'Nivo obuke', 'Lični smeštaj', 'Lični prevoz',
-  'Kontaktiran', 'Komentar ciljane opštine', 'Opština koja daje', 'Provera'];
+  'Kontaktiran', 'Komentar ciljane opštine', 'Opština koja daje', 'Provera', 'Napomena opštine koja daje', 'Analitički prioritet opštine'];
 const TEXT_COLS = [7, 10]; // JMBG i telefon
 
 /** Redovi za izvoz: samo popunjena mesta, po opstini pa redosledu mesta. */
@@ -11,7 +11,7 @@ export function exRows(rows, onlyOk) {
   return rows.filter(r => r.status === 'Popunjen' && (!onlyOk || r._ok))
     .slice().sort((a, b) => String(a.opstina).localeCompare(String(b.opstina), 'sr') || String(a.grupa).localeCompare(String(b.grupa)) || (a.seq - b.seq))
     .map(r => [r.region, r.opstina, r.prioritet, r.glasanje, r.funkcija, r.ime, r.prezime, r.jmbg, r.mesto, r.adresa,
-      r.telefon, r.mejl, r.obuka, r.smestaj, r.prevoz, r.kontaktiran, r.komentar, r.daje, r._p.length ? r._p.map(p => p[0]).join(', ') : 'U redu']);
+      r.telefon, r.mejl, r.obuka, r.smestaj, r.prevoz, r.kontaktiran, r.komentar, r.daje, r._p.length ? r._p.map(p => p[0]).join(', ') : 'U redu', r.napomenaDaje, r.analitPrioritet]);
 }
 
 /** TSV za lepljenje u Sheets/Excel; JMBG i telefon kao tekst = prefiks '. */

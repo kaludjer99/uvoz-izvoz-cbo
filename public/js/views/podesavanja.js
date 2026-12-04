@@ -5,6 +5,7 @@
 import { get, post } from '../api.js';
 import { $, busy, closeModal, esc, fmtDate, formError, icon, openModal, plural, toast, iconBtn } from '../ui.js';
 import { refreshAll } from '../app.js';
+import { apBadge } from '../state.js';
 
 const SUBS = [['pravila', 'Pravila', 'shield-check'], ['liste', 'Liste vrednosti', 'note'], ['opstine', 'Regioni i opštine', 'map'], ['dnevnik', 'Dnevnik izmena', 'clock'], ['kopija', 'Rezervna kopija', 'download']];
 const LIST_META = {
@@ -113,10 +114,11 @@ function panelGeo() {
     </tbody></table></div></section>
     <section class="card section" aria-labelledby="st-op"><div class="hd"><h3 id="st-op">Opštine</h3><span class="muted small">${D.opstine.filter(o => o.active).length} aktivnih</span><span class="sp"></span><button class="btn primary sm" data-act="muni-add">${icon('plus')}Dodaj opštinu</button></div>
     <div class="filters"><input class="grow" type="search" id="st-q" value="${esc(Q)}" placeholder="Pretraži opštinu" aria-label="Pretraži opštinu"></div>
-    <div class="tw"><table class="rtable"><thead><tr><th scope="col">Opština</th><th scope="col">Region</th><th scope="col" class="num">Zahteva</th><th scope="col" class="num">Datih ljudi</th><th scope="col" class="num">Korisnika</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Akcije</span></th></tr></thead><tbody>
+    <div class="tw"><table class="rtable"><thead><tr><th scope="col">Opština</th><th scope="col">Region</th><th scope="col" title="Analitički prioritet (PRIORITIZACIJA 2026): 1 najviši, 5 najniži">Analitički prioritet</th><th scope="col" class="num">Zahteva</th><th scope="col" class="num">Datih ljudi</th><th scope="col" class="num">Korisnika</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Akcije</span></th></tr></thead><tbody>
     ${D.opstine.filter(o => !q || o.name.toLowerCase().includes(q)).map(o => `<tr>
       <td class="r-title">${esc(o.name)}${o.map_name && o.map_name !== o.name ? `<span class="sub">na mapi: ${esc(o.map_name)}</span>` : ''}${!o.map_name ? '<span class="sub" style="color:var(--amber)">nije na mapi</span>' : ''}</td>
       <td data-label="Region">${esc((D.regioni.find(r => r.id === o.region_id) || {}).name)}</td>
+      <td data-label="Analitički prioritet" data-sort="${o.analytic_priority || ''}">${apBadge({ analitPrioritet: o.analytic_priority, analitProsek: o.analytic_score, analitBm: o.analytic_bm })}</td>
       <td class="num" data-label="Zahteva">${o.zahteva}</td><td class="num" data-label="Datih ljudi">${o.datihLjudi}</td><td class="num" data-label="Korisnika">${o.korisnika}</td>
       <td data-label="Status">${o.active ? '<span class="chip ok">aktivna</span>' : '<span class="chip">neaktivna</span>'}</td>
       <td class="actions r-actions">${iconBtn('edit', 'Izmeni opštinu', `data-act="muni-edit" data-id="${o.id}"`)}</td></tr>`).join('')}
@@ -220,12 +222,13 @@ async function muniModal(o) {
     <div class="f"><label for="mu-m">Ime na mapi</label><input id="mu-m" list="mu-ml" maxlength="80" value="${esc(o ? (o.map_name || '') : '')}" placeholder="${o ? '' : 'isto kao naziv'}" aria-describedby="mu-mh">
       <datalist id="mu-ml">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
       <small id="mu-mh">Kojoj opštini na mapi odgovara. Prazno: opština se ne boji na mapi.</small></div>
+    ${o ? `<div class="f"><label for="mu-ap">Analitički prioritet</label><select id="mu-ap"><option value="">Nije unet</option>${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${o.analytic_priority === n ? 'selected' : ''}>${n}${n === 1 ? ' (najviši)' : n === 5 ? ' (najniži)' : ''}</option>`).join('')}</select></div>` : ''}
     ${o ? `<label class="inline-check"><input type="checkbox" id="mu-a" ${o.active ? 'checked' : ''}> Aktivna</label>` : ''}
     ${o && (o.zahteva || o.datihLjudi || o.korisnika) ? `<div class="note-box warn">Opština ima podatke: ${o.zahteva} zahteva, ${o.datihLjudi} datih ljudi, ${o.korisnika} korisnika. Premeštanje ili deaktivacija traže potvrdu.</div>` : ''}
     <div id="m-err"></div><div class="actions-row"><button type="button" class="btn line" data-action="modal-close">Otkaži</button><button class="btn primary" type="submit">Sačuvaj</button></div></form>`);
   $('#muForm').addEventListener('submit', e => {
     e.preventDefault();
-    if (o) save('/api/settings/municipality-update', { id: o.id, name: $('#mu-n').value, regionId: +$('#mu-r').value, active: $('#mu-a').checked, mapName: $('#mu-m').value }, $('#m-err'));
+    if (o) save('/api/settings/municipality-update', { id: o.id, name: $('#mu-n').value, regionId: +$('#mu-r').value, active: $('#mu-a').checked, mapName: $('#mu-m').value, analyticPriority: $('#mu-ap').value || null }, $('#m-err'));
     else save('/api/settings/municipality-add', { name: $('#mu-n').value, regionId: +$('#mu-r').value || null, mapName: $('#mu-m').value }, $('#m-err'));
   });
 }

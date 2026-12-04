@@ -26,7 +26,11 @@ export function cleanRole(v: unknown): Role {
   return r;
 }
 
-export interface MunicipalityRow { id: number; name: string; region_id: number; region: string; active: number; map_name?: string | null }
+export interface MunicipalityRow {
+  id: number; name: string; region_id: number; region: string; active: number; map_name?: string | null;
+  /** Analiticki prioritet 1 (najvisi) do 5, ponderisan prosek i ukupno BM (PRIORITIZACIJA 2026). */
+  analytic_priority?: number | null; analytic_score?: number | null; analytic_bm?: number | null;
+}
 
 export async function municipality(db: D1Database, id: unknown): Promise<MunicipalityRow> {
   const n = Number(id);

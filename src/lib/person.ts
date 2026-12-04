@@ -7,6 +7,8 @@ import type { AppSettings } from './settings';
 export interface Person {
   ime: string; prezime: string; jmbg: string | null; mesto: string; adresa: string;
   telefon: string; mejl: string; obuka: string; smestaj: string | null; prevoz: string | null;
+  /** Napomena opstine koja daje, za opstinu koja ce osobu zvati. */
+  napomena: string;
 }
 
 const KEYS = ['ime', 'prezime', 'jmbg', 'mesto', 'adresa', 'telefon', 'mejl', 'obuka', 'smestaj', 'prevoz'] as const;
@@ -21,6 +23,8 @@ export function cleanPerson(raw: unknown, s: Pick<AppSettings, 'obuka'> = { obuk
     o[k] = v;
   }
   if (!o.ime || !o.prezime) fail(400, 'Ime i prezime su obavezni.');
+  const napomena = String(p.napomena ?? '').trim();
+  if (napomena.length > MAX.napomenaOsobe) fail(400, `Napomena je predugačka (najviše ${MAX.napomenaOsobe} znakova).`);
   if (!o.telefon) fail(400, 'Telefon je obavezan.');
   let jmbg: string | null = null;
   if (o.jmbg) {
@@ -35,7 +39,7 @@ export function cleanPerson(raw: unknown, s: Pick<AppSettings, 'obuka'> = { obuk
     telefon: normPhone(o.telefon),
     mejl: o.mejl,
     obuka: s.obuka.includes(o.obuka) ? o.obuka : '',
-    smestaj: yn(o.smestaj), prevoz: yn(o.prevoz),
+    smestaj: yn(o.smestaj), prevoz: yn(o.prevoz), napomena,
   };
 }
 

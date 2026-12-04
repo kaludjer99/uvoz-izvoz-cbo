@@ -1,6 +1,6 @@
 // 2. Kome trebaju ljudi: zahtevi drugih opstina sa slobodnim mestima (kao viewOtvoreni u Index.html).
 import { esc, icon, plural } from '../ui.js';
-import { CONFIG, PRI, PRI_CHIP, S, groups, inRegion, regionOptions } from '../state.js';
+import { CONFIG, PRI, PRI_CHIP, S, groups, inRegion, regionOptions, apBadge } from '../state.js';
 import { renderTab } from '../app.js';
 import { drawMap, mapBlock, resetMapView } from '../map.js';
 
@@ -27,11 +27,12 @@ export function render(main) {
   if (!gs.length) list += `<div class="empty">Nema zahteva za izabrane filtere.</div>`;
   else {
     list += `<div class="ft" style="border-top:0">${gs.length} ${plural(gs.length, 'zahtev', 'zahteva', 'zahteva')}, ukupno <b class="red-num">${sum}</b> ${plural(sum, 'slobodno mesto', 'slobodna mesta', 'slobodnih mesta')}.</div>
-      <div class="tw"><table class="rtable"><thead><tr><th scope="col">Opština</th><th scope="col">Funkcija</th><th scope="col">Prioritet</th><th scope="col">Napomena</th><th scope="col" class="num">Fali</th><th scope="col"><span class="sr-only">Akcija</span></th></tr></thead><tbody>`;
+      <div class="tw"><table class="rtable"><thead><tr><th scope="col">Opština</th><th scope="col">Funkcija</th><th scope="col">Prioritet</th><th scope="col" title="Analitički prioritet opštine (PRIORITIZACIJA 2026): 1 najviši, 5 najniži">Analitički prioritet</th><th scope="col">Napomena</th><th scope="col" class="num">Fali</th><th scope="col"><span class="sr-only">Akcija</span></th></tr></thead><tbody>`;
     for (const g of gs) {
       list += `<tr class="${f.op === g.opstina ? 'hl' : ''}">
         <td class="r-title"><b>${esc(g.opstina)}</b><span class="sub">${esc(g.region)}${g.glasanje ? ' · ' + esc(g.glasanje) : ''}</span></td>
         <td data-label="Funkcija">${esc(g.funkcija)}</td><td data-label="Prioritet"><span class="chip ${PRI_CHIP[g.prioritet] || ''}"><span class="dot"></span>${esc(g.prioritet)}</span></td>
+        <td data-label="Analitički prioritet" data-sort="${+g.analitPrioritet || ''}">${apBadge(g)}</td>
         <td class="wrap muted r-wide${g.napomena ? '' : ' r-empty'}" data-label="Napomena">${esc(g.napomena)}</td>
         <td class="num" data-label="Fali"><span class="big-num red-num">${g.otvoreno}</span> <span class="muted">/ ${g.trazeno}</span></td>
         <td class="actions r-actions"><button class="btn primary sm" data-act="add-person" data-g="${esc(g.grupa)}">${icon('plus')}Dodaj osobu</button></td></tr>`;
