@@ -93,7 +93,7 @@ function sectionResets() {
   return `<section class="card section" aria-labelledby="hR"><div class="hd"><h3 id="hR">${icon('key')} Zahtevi za novu lozinku</h3><span class="chip warn">${r.length}</span></div>
     <div class="tw"><table class="rtable"><thead><tr><th>Vreme</th><th>Korisnik</th><th></th></tr></thead><tbody>
     ${r.map(x => `<tr><td class="muted" data-label="Vreme">${esc(fmtDate(x.kada))}</td><td class="r-title user-cell"><b>${esc(x.ime || x.email)}</b>${x.ime ? `<span class="sub">${esc(x.email)}</span>` : ''}</td>
-      <td class="actions r-actions"><button class="btn primary sm" data-pa="link" data-email="${esc(x.email)}">${icon('key')} Napravi link</button></td></tr>`).join('')}
+      <td class="actions r-actions"><button class="btn primary sm" data-pa="link" data-email="${esc(x.email)}">${icon('key')} Napravi link</button>${iconBtn('trash', 'Obriši zahtev', `data-pa="reset-delete" data-email="${esc(x.email)}"`, 'danger-line')}</td></tr>`).join('')}
     </tbody></table></div><div class="ft">Link pošalji toj osobi (Telegram, WhatsApp). Važi 7 dana i može se iskoristiti jednom. Pre slanja proveri da li je zahtev zaista od nje.</div></section>`;
 }
 
@@ -304,6 +304,10 @@ document.addEventListener('click', async e => {
   if (a === 'disable') return disableModal(k);
   if (a === 'disable-confirm') return act('/api/access-admin/disable', { email: b.dataset.email }, $('#dErr'));
   if (a === 'enable') return act('/api/access-admin/enable', { email: k.email });
+  if (a === 'reset-delete') {
+    if (!confirm(`Obrisati zahtev za novu lozinku (${b.dataset.email})? Nalog i trenutna lozinka ostaju isti.`)) return;
+    return act('/api/access-admin/reset-delete', { email: b.dataset.email });
+  }
   if (a === 'link') return act('/api/access-admin/invite-link', { email: b.dataset.email });
   if (a === 'bulk-approve') {
     if (!P.sel.size || !confirm(`Odobriti ${P.sel.size} ${plural(P.sel.size, 'zahtev', 'zahteva', 'zahteva')} sa opštinama iz zahteva i ulogom korisnika?`)) return;

@@ -349,4 +349,26 @@ describe('direktno dodat korisnik', () => {
     const r = await json<{ pozivi: Array<{ link: string; tekst: string }> }>(await post(admin, '/api/access-admin/invite-link', { email: u }));
     expect(r.pozivi[0].tekst).toContain('Link za novu lozinku');
   });
+
+  it('brisanje zahteva za lozinku: samo ko upravlja nalogom; nalog i lozinka ostaju', async () => {
+    const admin = await makeAdmin(), k = await makeCoordinator();
+    const van = await makeUser(uniqueEmail('van'), { municipalityId: await mid('Ruma') });
+    const unutra = await makeUser(uniqueEmail('unutra'), { municipalityId: await mid('Bor') });
+    for (const email of [van, unutra]) await db().prepare('INSERT INTO password_resets (email, at) VALUES (?, ?)').bind(email, new Date().toISOString()).run();
+    const ima = async (email: string) => !!(await db().prepare('SELECT 1 FROM password_resets WHERE email = ?').bind(email).first());
+    const hes = () => db().prepare('SELECT password_hash, status FROM users WHERE email = ?').bind(van).first();
+    const pre = await hes();
+    const path = '/api/access-admin/reset-delete';
+    expect((await call(path, { body: { email: van } })).status).toBe(401);
+    expect((await post(unutra, path, { email: van })).status).toBe(403);
+    expect((await post(k, path, { email: van })).status).toBe(403);
+    expect(await ima(van)).toBe(true);
+    expect((await post(k, path, { email: unutra })).status).toBe(200);
+    expect(await ima(unutra)).toBe(false);
+    expect(await ima(van)).toBe(true);
+    expect((await post(admin, path, { email: van })).status).toBe(200);
+    expect(await ima(van)).toBe(false);
+    expect((await post(admin, path, { email: van })).status).toBe(404);
+    expect(await hes()).toEqual(pre);
+  });
 });

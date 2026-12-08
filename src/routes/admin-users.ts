@@ -388,6 +388,18 @@ accessAdmin.post('/enable', async c => {
   return c.json({ ok: true, msg: 'Pristup je vraćen.' });
 });
 
+// Brise samo zahtev "Zaboravljena lozinka?" sa spiska. Nalog, lozinka i vec napravljeni linkovi ostaju isti.
+accessAdmin.post('/reset-delete', async c => {
+  const a = await panelActor(c);
+  const db = c.env.DB;
+  const t = await requireTarget(db, (await readJson(c)).email);
+  if (!canManage(a, t)) fail(403, 'Nemaš pravo da obrišeš zahtev ovog naloga.');
+  const r = await db.prepare('DELETE FROM password_resets WHERE email = ? RETURNING email').bind(t.email).first();
+  if (!r) fail(404, 'Ovaj zahtev za novu lozinku više ne postoji.');
+  await audit(db, { actor: a.user.email, action: 'obrisan-zahtev-lozinka', entity: 'user', entityId: t.email }).run();
+  return c.json({ ok: true, msg: 'Zahtev za novu lozinku je obrisan.' });
+});
+
 accessAdmin.post('/invite-link', async c => {
   const a = await panelActor(c);
   const db = c.env.DB;

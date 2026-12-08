@@ -110,6 +110,7 @@ const ICONS = {
   comment: '<path d="M4 5h16v11H9l-5 4z"/>',
   'comment-plus': '<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v5M9.5 10.5h5"/>',
   dash: '<path d="M8 12h8"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
   'arrow-up-down': '<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>',
   'arrow-up': '<path d="M12 20V4M6 10l6-6 6 6"/>',
   'arrow-down': '<path d="M12 4v16M6 14l6 6 6-6"/>',

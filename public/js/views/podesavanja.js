@@ -132,7 +132,7 @@ const ACTION = {
   prijava: 'Prijava', aktivacija: 'Postavljena lozinka', 'nova-lozinka': 'Nova lozinka (link)', 'promena-lozinke': 'Promena lozinke', 'zahtev-lozinka': 'Zahtev za novu lozinku',
   'zahtev-pristup': 'Zahtev za pristup', 'izmena-zahteva-pristupa': 'Izmena zahteva za pristup', 'povucen-zahtev': 'Povučen zahtev za pristup', 'ponovni-zahtev': 'Ponovni zahtev za pristup',
   'odobren-pristup': 'Odobren pristup', 'odbijen-pristup': 'Odbijen pristup', 'dodat-korisnik': 'Dodat korisnik', 'izmenjen-korisnik': 'Izmenjen korisnik',
-  'uklonjen-pristup': 'Uklonjen pristup', 'vracen-pristup': 'Vraćen pristup', 'link-lozinka': 'Link za lozinku', 'bootstrap-admin': 'Stalni admin',
+  'uklonjen-pristup': 'Uklonjen pristup', 'vracen-pristup': 'Vraćen pristup', 'link-lozinka': 'Link za lozinku', 'obrisan-zahtev-lozinka': 'Obrisan zahtev za lozinku', 'bootstrap-admin': 'Stalni admin',
   'region-dodat': 'Dodat region', 'region-izmenjen': 'Izmenjen region', 'opstina-dodata': 'Dodata opština', 'opstina-izmenjena': 'Izmenjena opština', 'izvoz-baze': 'Izvoz baze',
   'pravila-izmenjena': 'Izmenjena pravila', 'lista-izmenjena': 'Izmenjena lista vrednosti',
 };
